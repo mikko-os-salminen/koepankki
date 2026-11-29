@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>Käyttäjä {{ user.username }}</title>
+</head>
+
+
+<body>
+
+  <h1>Käyttäjä {{ user.username }}</h1>
+  
+  <p>
+  Omia kokeita yhteensä {{ tests | count }}
+  </p>
+  <h3>Kokeet:</h3>
+  <ul>
+    {% for test in tests %}
+    <li><a href="/test/{{ test.id }}">{{ test.aine }}: {{ test.aihe }}, {{ test.vuosi }}</a></li>
+    {% endfor %}
+  </ul>
+  <p>
+    <a href="/">Palaa etusivulle</a>
+  <p>
+
+</body>
+
+</html>

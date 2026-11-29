@@ -44,8 +44,11 @@ def index():
 
 @app.route("/user/<int:user_id>")
 def show_user(user_id):
-    # Kaikki saavat nähdä, vain asioita sivulla rajoitetaan, mitä saa nähdä
-    return render_template("show_user.html", user=user)
+    user = users.get_user(user_id)
+    if not user:
+        abort(404)
+    tests = users.get_user_tests(user_id)
+    return render_template("show_user.html", user=user, tests=tests)
 
 @app.route("/find_test")
 def find_test():

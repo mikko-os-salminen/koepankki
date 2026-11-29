@@ -25,9 +25,8 @@ $ flask run
 ```
 
 ## Kommentteja tarkistukseen
-- Palautteen mukaisia muutoksia (layoutiin ei koskettu vielä ja varmasti joku return jäljellä)
-- Dropdownit lisätty
-- Turhat linkit piilotettu
-- Estetty oikeuksia muokata, poistaa ja nähdä sivuja sivullisilta
-- Vuosilukuun validointi, mihin tulee vielä muutos, kun tiedän, miten haluan vuosia rajoittaa. Nyt myös tämä vuosi + 1 sallittu
-- Etusivun taulukko muokattu nätimmäksi ja siihen lisätty tekijä
+- Palautteen mukaisia korjauksia tehty
+- Käyttäjäsivu lisätty
+- Koe lisätään pdf:nä
+- Kokeiden kommentointia ei ole lisätty, koska ei vielä hyvää ajatusta, miten toteuttaa
+- CSRF-aukkoon ei ole uhrattu vielä aikaa yhtään. 

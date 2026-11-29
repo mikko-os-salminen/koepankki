@@ -1,17 +1,42 @@
+import io
+import os
 from datetime import date
-from flask import Flask, abort, request, render_template, redirect, session
+from flask import Flask, abort, request, render_template, redirect, session, send_file
+from werkzeug.utils import secure_filename
 import config
 import tests
 import users
-
-app = Flask(__name__)
-app.secret_key = config.secret_key
 
 MAX_YEAR = date.today().year + 1
 MIN_YEAR = 2024
 MIN_USERNAME, MAX_USERNAME = 5, 20
 MIN_PASSWORD, MAX_PASSWORD = 8, 20
 MIN_TOPIC, MAX_TOPIC = 3, 20
+MAX_FILE_SIZE = 5 * 1024 * 1024
+ALLOWED_TYPES = {".pdf": "application/pdf"}
+
+app = Flask(__name__)
+app.secret_key = config.secret_key
+app.config["MAX_CONTENT_LENGTH"] = MAX_FILE_SIZE
+
+@app.errorhandler(413)
+def file_too_large(_error):
+    return "VIRHE: tiedosto on liian suuri (enintään 5 Mt)", 413
+
+def validate_file(file):
+    """Return ((filename, content_type, data), error message)."""
+    if file is None or not file.filename:
+        return None, "Valitse tiedosto."
+
+    filename = secure_filename(file.filename)
+    extension = os.path.splitext(filename)[1].lower()
+    if extension not in ALLOWED_TYPES:
+        return None, "Ainoa sallittu tiedostotyyppi on PDF"
+
+    data = file.read()
+    if not data:
+        return None, "Tiedosto on tyhjä."
+    return (filename, ALLOWED_TYPES[extension], data), None
 
 def owner_testing(test_id):
     test = tests.get_test(test_id)
@@ -47,7 +72,7 @@ def show_user(user_id):
     user = users.get_user(user_id)
     if not user:
         abort(404)
-    tests = users.get_user_tests(user_id)
+    tests = users.user_tests(user_id)
     return render_template("show_user.html", user=user, tests=tests)
 
 @app.route("/find_test")
@@ -81,11 +106,16 @@ def create_test():
     aine = request.form["aine"]
     aihe = request.form["aihe"].strip()
     vuosi = request.form["vuosi"]
-    koe = request.form["koe"]
 
     int_vuosi, error_message = validate_test(aihe, vuosi)
+    file_info = None
     if not error_message:
-        tests.add_test(aine, aihe, int_vuosi, koe, session["user_id"])
+        file_info, error_message = validate_file(request.files.get("file"))
+
+    if not error_message:
+        filename, content_type, data = file_info
+        tests.add_test(aine, aihe, int_vuosi, filename, content_type,
+                       data, session["user_id"])
         return redirect("/")
 
     return render_template(
@@ -93,8 +123,7 @@ def create_test():
         error=error_message,
         aine=aine,
         aihe=aihe,
-        vuosi=vuosi,
-        koe=koe
+        vuosi=vuosi
     )
 
 @app.route("/edit_test/<int:test_id>")
@@ -105,16 +134,22 @@ def edit_test(test_id):
 @app.route("/update_test", methods=["POST"])
 def update_test():
     test_id = request.form["test_id"]
-    owner_testing(test_id)
+    old_test = owner_testing(test_id)
 
     aine = request.form["aine"]
     aihe = request.form["aihe"].strip()
     vuosi = request.form["vuosi"]
-    koe = request.form["koe"]
+    file = request.files.get("file")
 
     int_vuosi, error_message = validate_test(aihe, vuosi)
+    file_info = None
+    if not error_message and file and file.filename:
+        file_info, error_message = validate_file(file)
+
     if not error_message:
-        tests.update_test(test_id, aine, aihe, int_vuosi, koe)
+        tests.update_test(test_id, aine, aihe, int_vuosi)
+        if file_info:
+            tests.update_file(test_id, *file_info)
         return redirect("/test/" + str(test_id))
 
     test = {
@@ -122,7 +157,7 @@ def update_test():
         "aine": aine,
         "aihe": aihe,
         "vuosi": vuosi,
-        "koe": koe,
+        "filename": old_test["filename"],
     }
     return render_template("edit_test.html", error=error_message, test=test)
 
@@ -163,6 +198,18 @@ def create_user():
 
     return render_template("create_user.html")
 
+@app.route("/file/<int:test_id>")
+def show_file(test_id):
+    if "user_id" not in session:
+        abort(403)
+    file = tests.get_file(test_id)
+    if not file or file["file"] is None:
+        abort(404)
+    return send_file(
+        io.BytesIO(file["file"]),
+        mimetype=file["content_type"],
+        download_name=file["filename"],
+    )
 
 @app.route("/login", methods=["GET", "POST"])
 def login():

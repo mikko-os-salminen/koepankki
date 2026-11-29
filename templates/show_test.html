@@ -19,19 +19,19 @@
   <h2>Kokeen tiedot:</h2>
   <p>
     Kokeen pitäjä: <a href="/user/{{ test.user_id }}">{{ test.username }}</a>
-  <p>
+  </p>
   <p>
     Aine: {{ test.aine }}
-  <p>
+  </p>
   <p>
     Aihe: {{ test.aihe }}
-  <p>
+  </p>
   <p>
     Vuosi: {{ test.vuosi }}
-  <p>
-  <p>
-    {{ test.koe }}
-  <p>
+  </p>
+  {% if test.filename %}
+  <p><a href="/file/{{ test.id }}">{{ test.filename }}</a></p>
+  {% endif %}
   <p>
     <a href="/">Palaa etusivulle</a>
   <p>

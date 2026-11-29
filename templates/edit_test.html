@@ -10,7 +10,7 @@
   <p>{{ error }}</p>
   {% endif %}
   <h2>Muokkaa koetta:</h2>
-  <form action="/update_test" method="post">
+  <form action="/update_test" method="post" enctype="multipart/form-data">
     <p>
       Aine: <br />
 
@@ -38,8 +38,9 @@
       </select>
     </p>
     <p>
-      Koe: <br />
-      <textarea name="koe" rows="16" cols="60">{{ test.koe }}</textarea>
+      Nykyinen koe: {{ test.filename }} <br />
+      Vaihda tiedosto (valinnainen): <br />
+      <input type="file" name="file" accept=".pdf" />
     </p>
     <input type="hidden" name="test_id" value="{{ test.id }}" />
     <input type="submit" value="Päivitä koetta" />

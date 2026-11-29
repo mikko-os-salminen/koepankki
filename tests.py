@@ -1,8 +1,10 @@
 import db
 
-def add_test(aine, aihe, vuosi, koe, user_id):
-    sql = "INSERT INTO tests (aine, aihe, vuosi, koe, user_id) VALUES (?, ?, ?, ?, ?)"
-    db.execute(sql, [aine, aihe, vuosi, koe, user_id])
+def add_test(aine, aihe, vuosi, filename, content_type, data, user_id):
+    sql = """INSERT INTO tests (aine, aihe, vuosi, filename,
+                                content_type, file, user_id)
+             VALUES (?, ?, ?, ?, ?, ?, ?)"""
+    db.execute(sql, [aine, aihe, vuosi, filename, content_type, data, user_id])
 
 
 def get_tests():
@@ -24,7 +26,7 @@ def get_test(test_id):
                     tests.aine,
                     tests.aihe,
                     tests.vuosi,
-                    tests.koe
+                    tests.filename
             FROM users, tests
             WHERE tests.user_id = users.id AND
                 tests.id = ?"""
@@ -32,13 +34,10 @@ def get_test(test_id):
     result = db.query(sql, [test_id])
     return result[0] if result else None
 
-def update_test(test_id, aine, aihe, vuosi, koe):
-    sql = """UPDATE tests SET aine = ?,
-                              aihe = ?,
-                              vuosi = ?,
-                              koe = ?
-                          WHERE id = ?"""
-    db.execute(sql, [aine, aihe, vuosi, koe, test_id])
+def update_test(test_id, aine, aihe, vuosi):
+    sql = """UPDATE tests SET aine = ?, aihe = ?, vuosi = ?
+             WHERE id = ?"""
+    db.execute(sql, [aine, aihe, vuosi, test_id])
 
 def remove_test(test_id):
     sql = "DELETE FROM tests WHERE id = ?"
@@ -51,7 +50,18 @@ def find_tests(query):
                     T.vuosi,
                     U.username
              FROM tests as T
-             JOIN users ON tests.user_id = users.id
-             WHERE aine LIKE ?
+             JOIN users as U ON T.user_id = U.id
+             WHERE T.aine LIKE ?
              ORDER BY aihe"""
     return db.query(sql, ["%" + query + "%"])
+
+def update_file(test_id, filename, content_type, data):
+    sql = """UPDATE tests SET filename = ?, content_type = ?, file = ?
+             WHERE id = ?"""
+    db.execute(sql, [filename, content_type, data, test_id])
+
+
+def get_file(test_id):
+    sql = "SELECT filename, content_type, file FROM tests WHERE id = ?"
+    result = db.query(sql, [test_id])
+    return result[0] if result else None

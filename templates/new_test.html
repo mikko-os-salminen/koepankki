@@ -10,7 +10,7 @@
   <p>{{ error }}</p>
   {% endif %}
   <h2>Lisää uusi koe:</h2>
-  <form action="/create_test" method="post">
+  <form action="/create_test" method="post" enctype="multipart/form-data">
     <p>
       Aine: <br />
       <select name="aine" required>
@@ -34,8 +34,8 @@
       </select>  
     </p>
     <p>
-      Koe: <br />
-      <textarea name="koe" rows="16" cols="60"></textarea>
+    Koe (PDF): <br />
+    <input type="file" name="file" accept=".pdf" required />
     </p>
     <input type="submit" value="Tallenna koe" />
   </form>

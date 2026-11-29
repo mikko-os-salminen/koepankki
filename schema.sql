@@ -9,6 +9,8 @@ CREATE TABLE tests (
     aine TEXT,
     aihe TEXT,
     vuosi INTEGER,
-    koe TEXT,
+    filename TEXT,
+    content_type TEXT,
+    file BLOB,
     user_id INTEGER REFERENCES users
 );

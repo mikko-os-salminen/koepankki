@@ -32,6 +32,60 @@
   {% if test.filename %}
   <p><a href="/file/{{ test.id }}">{{ test.filename }}</a></p>
   {% endif %}
+
+{% if session.user_id %}
+  {% if is_favorite %}
+  <form action="/unfavorite/{{ test.id }}" method="post">
+    <input type="submit" value="Poista suosikeista" />
+  </form>
+  {% else %}
+  <form action="/favorite/{{ test.id }}" method="post">
+    <input type="submit" value="Merkitse suosikiksi" />
+  </form>
+  {% endif %}
+{% endif %}
+
+<h3>Kommentit</h3>
+
+{% for comment in comments %}
+<p>
+  <strong>{{ comment.username }}</strong> ({{ comment.sent_at }})
+  {% if comment.user_id == session.user_id %}
+    {% if comment.visible_to_author %}
+      – näkyy kokeen tekijälle
+    {% else %}
+      – näkyy vain sinulle
+    {% endif %}
+  {% endif %}
+  <br />
+  {{ comment.content }}
+</p>
+{% else %}
+<p>Ei kommentteja.</p>
+{% endfor %}
+
+{% if session.user_id %}
+  {% if error %}
+  <p>{{ error }}</p>
+  {% endif %}
+  <form action="/add_comment" method="post">
+    <input type="hidden" name="test_id" value="{{ test.id }}" />
+    <p>
+      Kommentti: <br />
+      <textarea name="content" rows="4" cols="50" maxlength="500" required></textarea>
+    </p>
+    <p>
+      <label>
+        <input type="checkbox" name="visible_to_author" />
+        Näytä kommentti myös kokeen tekijälle
+      </label>
+    </p>
+    <input type="submit" value="Lähetä kommentti" />
+  </form>
+{% else %}
+  <p><a href="/login">Kirjaudu sisään</a> kommentoidaksesi.</p>
+{% endif %}
+
   <p>
     <a href="/">Palaa etusivulle</a>
   <p>

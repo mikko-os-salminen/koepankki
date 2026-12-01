@@ -28,5 +28,6 @@ $ flask run
 - Palautteen mukaisia korjauksia tehty
 - Käyttäjäsivu lisätty
 - Koe lisätään pdf:nä
-- Kokeiden kommentointia ei ole lisätty, koska ei vielä hyvää ajatusta, miten toteuttaa
-- CSRF-aukkoon ei ole uhrattu vielä aikaa yhtään. 
+- Kokeilla kommentointi ja suosikiksi asettaminen
+- CSRF-aukkoon ei ole uhrattu vielä aikaa yhtään.
+- Ulkomuoto hyvin karu 

@@ -6,7 +6,10 @@ from werkzeug.utils import secure_filename
 import config
 import tests
 import users
+import comments
+import favorites
 
+MIN_COMMENT, MAX_COMMENT = 1, 500
 MAX_YEAR = date.today().year + 1
 MIN_YEAR = 2024
 MIN_USERNAME, MAX_USERNAME = 5, 20
@@ -62,6 +65,17 @@ def validate_test(aihe, vuosi):
         )
     return int_vuosi, None
 
+def render_test_page(test, error=None):
+    user_id = session.get("user_id")
+    is_owner = user_id == test["user_id"]
+    return render_template(
+        "show_test.html",
+        test=test,
+        comments=comments.get_comments(test["id"], user_id, is_owner),
+        is_favorite=bool(user_id) and favorites.is_favorite(user_id, test["id"]),
+        error=error,
+    )
+
 @app.route("/")
 def index():
     all_tests = tests.get_tests()
@@ -72,8 +86,18 @@ def show_user(user_id):
     user = users.get_user(user_id)
     if not user:
         abort(404)
-    tests = users.user_tests(user_id)
-    return render_template("show_user.html", user=user, tests=tests)
+    own_tests = users.user_tests(user_id)
+
+    favorite_tests = []
+    if session.get("user_id") == user_id:
+        favorite_tests = favorites.get_favorites(user_id)
+
+    return render_template(
+        "show_user.html",
+        user=user,
+        tests=own_tests,
+        favorite_tests=favorite_tests,
+    )
 
 @app.route("/find_test")
 def find_test():
@@ -90,7 +114,7 @@ def show_test(test_id):
     test = tests.get_test(test_id)
     if not test:
         abort(404)
-    return render_template("show_test.html", test=test)
+    return render_test_page(test)
 
 @app.route("/new_test")
 def new_test():
@@ -210,6 +234,47 @@ def show_file(test_id):
         mimetype=file["content_type"],
         download_name=file["filename"],
     )
+
+@app.route("/add_comment", methods=["POST"])
+def add_comment():
+    if "user_id" not in session:
+        abort(403)
+
+    test = tests.get_test(request.form["test_id"])
+    if not test:
+        abort(404)
+
+    content = request.form["content"].strip()
+    visible_to_author = "visible_to_author" in request.form
+
+    if not MIN_COMMENT <= len(content) <= MAX_COMMENT:
+        return render_test_page(
+            test,
+            error=f"Kommentin pitää olla {MIN_COMMENT}-{MAX_COMMENT} "
+                  "merkkiä pitkä."
+        )
+
+    comments.add_comment(test["id"], session["user_id"], content,
+                         visible_to_author)
+    return redirect("/test/" + str(test["id"]))
+
+
+@app.route("/favorite/<int:test_id>", methods=["POST"])
+def favorite(test_id):
+    if "user_id" not in session:
+        abort(403)
+    if not tests.get_test(test_id):
+        abort(404)
+    favorites.add_favorite(session["user_id"], test_id)
+    return redirect("/test/" + str(test_id))
+
+
+@app.route("/unfavorite/<int:test_id>", methods=["POST"])
+def unfavorite(test_id):
+    if "user_id" not in session:
+        abort(403)
+    favorites.remove_favorite(session["user_id"], test_id)
+    return redirect("/test/" + str(test_id))
 
 @app.route("/login", methods=["GET", "POST"])
 def login():

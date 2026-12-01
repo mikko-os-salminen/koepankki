@@ -15,6 +15,7 @@
    {% if session.username %}
   <p>
     Olet kirjautunut nimellä {{ session.username }}
+    <a href="/user/{{ session.user_id }}">Oma sivu</a>
   </p>
 
   <p>
@@ -46,7 +47,7 @@
   <tbody>
     {% for test in tests %}
     <tr>
-      <td>{{ test.username }}</td>
+      <td><a href="/user/{{ test.user_id }}">{{ test.username }}</a></td>
       <td>{{ test.aine }}</td>
       <td><a href="/test/{{ test.id }}">{{ test.aihe }}</a></td>
       <td>{{ test.vuosi }}</td>

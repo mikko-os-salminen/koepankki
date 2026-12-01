@@ -11,7 +11,8 @@ def get_tests():
     sql = """SELECT T.id,
                     T.aine, 
                     T.aihe, 
-                    T.vuosi, 
+                    T.vuosi,
+                    T.user_id,
                     U.username 
               FROM tests as T
               JOIN users as U ON T.user_id = U.id
@@ -40,8 +41,9 @@ def update_test(test_id, aine, aihe, vuosi):
     db.execute(sql, [aine, aihe, vuosi, test_id])
 
 def remove_test(test_id):
-    sql = "DELETE FROM tests WHERE id = ?"
-    db.execute(sql, [test_id])
+    db.execute("DELETE FROM comments WHERE test_id = ?", [test_id])
+    db.execute("DELETE FROM favorites WHERE test_id = ?", [test_id])
+    db.execute("DELETE FROM tests WHERE id = ?", [test_id])
 
 def find_tests(query):
     sql = """SELECT T.id,

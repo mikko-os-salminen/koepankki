@@ -13,15 +13,41 @@
   <p>
   Omia kokeita yhteensä {{ tests | count }}
   </p>
-  <h3>Kokeet:</h3>
+  <h2>Kokeet:</h2>
   <ul>
     {% for test in tests %}
     <li><a href="/test/{{ test.id }}">{{ test.aine }}: {{ test.aihe }}, {{ test.vuosi }}</a></li>
     {% endfor %}
   </ul>
+
+  {% if session.user_id == user.id %}
+
+  <p>
+    Suosikiksi lisättyjä kokeita yhteensä {{ favorite_tests | count }}
+  </p>
+  <h2>Suosikkikokeet</h2>
+
+  <table>
+    <thead>
+      <tr><th>Tekijä</th><th>Aine</th><th>Aihe</th><th>Vuosi</th></tr>
+    </thead>
+    <tbody>
+      {% for test in favorite_tests %}
+      <tr>
+        <td>{{ test.username }}</td>
+        <td>{{ test.aine }}</td>
+        <td><a href="/test/{{ test.id }}">{{ test.aihe }}</a></td>
+        <td>{{ test.vuosi }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4">Ei suosikkeja.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
   <p>
     <a href="/">Palaa etusivulle</a>
-  <p>
+  </p>
 
 </body>
 

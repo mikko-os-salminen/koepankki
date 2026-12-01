@@ -24,7 +24,6 @@
 
   <p>
     <a href="/new_test">Lisää uusi koe</a>
-    <a href="/find_test">Etsi koetta</a>
   </p>
   {% else %}
   <p>
@@ -33,42 +32,74 @@
   </p>
   {% endif %}
 
-
-<form action="/" method="get">
-  <p>
-    {% for subject in subjects %}
-    <label>
-      <input type="checkbox" name="aine" onchange="this.form.submit()" value="{{ subject }}"
-             {% if subject in selected %}checked{% endif %} />
-      {{ subject }}
-    </label>
-    {% endfor %}
-    {# <input type="submit" value="Suodata" /> #}
-  </p>
-</form>
+  <form id="filter-form" action="/" method="get">
+    <p>
+      <input type="text" id="search" name="query" value="{{ query }}" size="35"
+             placeholder="Hae tekijällä, aiheella tai vuodella" />
+      <a href="/">Tyhjennä</a>
+    </p>
+    <p>
+      {% for subject in subjects %}
+      <label>
+        <input type="checkbox" name="aine" value="{{ subject }}"
+               onchange="this.form.submit()"
+               {% if subject in selected %}checked{% endif %} />
+       {{ subject }}
+      </label>
+      {% endfor %}
+    </p>
+  </form>
 
   <h2> Lista kokeista:</h2>
 
-<table>
-  <thead>
-    <tr>
-      <th>Tekijä</th>
-      <th>Aine</th>
-      <th>Aihe</th>
-      <th>Vuosi</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for test in tests %}
-    <tr>
-      <td><a href="/user/{{ test.user_id }}">{{ test.username }}</a></td>
-      <td>{{ test.aine }}</td>
-      <td><a href="/test/{{ test.id }}">{{ test.aihe }}</a></td>
-      <td>{{ test.vuosi }}</td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
+  <table id="tests-table">
+    <thead>
+      <tr>
+        <th>Tekijä</th>
+        <th>Aine</th>
+        <th>Aihe</th>
+        <th>Vuosi</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for test in tests %}
+      <tr data-search="{{ test.username }} {{ test.aihe }} {{ test.vuosi }}">
+        <td><a href="/user/{{ test.user_id }}">{{ test.username }}</a></td>
+        <td>{{ test.aine }}</td>
+        <td><a href="/test/{{ test.id }}">{{ test.aihe }}</a></td>
+        <td>{{ test.vuosi }}</td>
+      </tr>
+      {% endfor %}
+      <tr id="no-results" hidden>
+        <td colspan="4">Ei tuloksia.</td>
+      </tr>
+    </tbody>
+  </table>
+<script>
+  const form = document.getElementById("filter-form");
+  const search = document.getElementById("search");
+  const rows = document.querySelectorAll("#tests-table tbody tr[data-search]");
+  const noResults = document.getElementById("no-results");
+
+  function filterRows() {
+    const term = search.value.trim().toLowerCase();
+    let visible = 0;
+
+    rows.forEach((row) => {
+      const match = row.dataset.search.toLowerCase().includes(term);
+      row.hidden = !match;
+      if (match) {
+        visible += 1;
+      }
+    });
+
+    noResults.hidden = visible > 0;
+  }
+
+  search.addEventListener("input", filterRows);
+  form.addEventListener("submit", (event) => event.preventDefault());
+  filterRows();
+</script>
 </body>
 
 </html>

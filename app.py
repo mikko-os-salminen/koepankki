@@ -82,12 +82,15 @@ def index():
     selected = [s for s in request.args.getlist("aine") if s in SUBJECTS]
     if not selected:
         selected = SUBJECTS
-    all_tests = tests.get_tests(selected)
+    query = request.args.get("query", "").strip()
+
+    all_tests = tests.get_tests(selected, query)
     return render_template(
         "index.html",
         tests=all_tests,
         subjects=SUBJECTS,
         selected=selected,
+        query=query,
     )
 
 @app.route("/user/<int:user_id>")
@@ -107,16 +110,6 @@ def show_user(user_id):
         tests=own_tests,
         favorite_tests=favorite_tests,
     )
-
-@app.route("/find_test")
-def find_test():
-    query = request.args.get("query")
-    if query:
-        results = tests.find_tests(query)
-    else:
-        query = ""
-        results = []
-    return render_template("find_test.html", query=query, results=results)
 
 @app.route("/test/<int:test_id>")
 def show_test(test_id):

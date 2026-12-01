@@ -7,8 +7,7 @@ def add_test(aine, aihe, vuosi, filename, content_type, data, user_id):
     db.execute(sql, [aine, aihe, vuosi, filename, content_type, data, user_id])
 
 
-def get_tests(subjects=None):
-    """Return all tests, or only those in the given subjects."""
+def get_tests(subjects=None, query=None):
     sql = """SELECT T.id,
                     T.aine,
                     T.aihe,
@@ -17,11 +16,24 @@ def get_tests(subjects=None):
                     U.username
              FROM tests AS T
              JOIN users AS U ON T.user_id = U.id"""
+    conditions = []
     params = []
+
     if subjects:
         placeholders = ", ".join("?" * len(subjects))
-        sql += f" WHERE T.aine IN ({placeholders})"
-        params = list(subjects)
+        conditions.append(f"T.aine IN ({placeholders})")
+        params.extend(subjects)
+
+    if query:
+        conditions.append(
+            "(U.username LIKE ? OR T.aihe LIKE ? "
+            "OR CAST(T.vuosi AS TEXT) LIKE ?)"
+        )
+        like = "%" + query + "%"
+        params.extend([like, like, like])
+
+    if conditions:
+        sql += " WHERE " + " AND ".join(conditions)
     sql += " ORDER BY T.aine"
 
     return db.query(sql, params)
@@ -50,18 +62,6 @@ def remove_test(test_id):
     db.execute("DELETE FROM comments WHERE test_id = ?", [test_id])
     db.execute("DELETE FROM favorites WHERE test_id = ?", [test_id])
     db.execute("DELETE FROM tests WHERE id = ?", [test_id])
-
-def find_tests(query):
-    sql = """SELECT T.id,
-                    T.aine, 
-                    T.aihe, 
-                    T.vuosi,
-                    U.username
-             FROM tests as T
-             JOIN users as U ON T.user_id = U.id
-             WHERE T.aine LIKE ?
-             ORDER BY aihe"""
-    return db.query(sql, ["%" + query + "%"])
 
 def update_file(test_id, filename, content_type, data):
     sql = """UPDATE tests SET filename = ?, content_type = ?, file = ?

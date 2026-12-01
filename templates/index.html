@@ -33,6 +33,20 @@
   </p>
   {% endif %}
 
+
+<form action="/" method="get">
+  <p>
+    {% for subject in subjects %}
+    <label>
+      <input type="checkbox" name="aine" onchange="this.form.submit()" value="{{ subject }}"
+             {% if subject in selected %}checked{% endif %} />
+      {{ subject }}
+    </label>
+    {% endfor %}
+    {# <input type="submit" value="Suodata" /> #}
+  </p>
+</form>
+
   <h2> Lista kokeista:</h2>
 
 <table>

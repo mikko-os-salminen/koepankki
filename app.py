@@ -17,6 +17,7 @@ MIN_PASSWORD, MAX_PASSWORD = 8, 20
 MIN_TOPIC, MAX_TOPIC = 3, 20
 MAX_FILE_SIZE = 5 * 1024 * 1024
 ALLOWED_TYPES = {".pdf": "application/pdf"}
+SUBJECTS = ["Fysiikka", "Kemia", "Matematiikka"]
 
 app = Flask(__name__)
 app.secret_key = config.secret_key
@@ -78,8 +79,16 @@ def render_test_page(test, error=None):
 
 @app.route("/")
 def index():
-    all_tests = tests.get_tests()
-    return render_template("index.html", tests=all_tests)
+    selected = [s for s in request.args.getlist("aine") if s in SUBJECTS]
+    if not selected:
+        selected = SUBJECTS
+    all_tests = tests.get_tests(selected)
+    return render_template(
+        "index.html",
+        tests=all_tests,
+        subjects=SUBJECTS,
+        selected=selected,
+    )
 
 @app.route("/user/<int:user_id>")
 def show_user(user_id):

@@ -7,18 +7,24 @@ def add_test(aine, aihe, vuosi, filename, content_type, data, user_id):
     db.execute(sql, [aine, aihe, vuosi, filename, content_type, data, user_id])
 
 
-def get_tests():
+def get_tests(subjects=None):
+    """Return all tests, or only those in the given subjects."""
     sql = """SELECT T.id,
-                    T.aine, 
-                    T.aihe, 
+                    T.aine,
+                    T.aihe,
                     T.vuosi,
                     T.user_id,
-                    U.username 
-              FROM tests as T
-              JOIN users as U ON T.user_id = U.id
-              ORDER BY T.aine"""
+                    U.username
+             FROM tests AS T
+             JOIN users AS U ON T.user_id = U.id"""
+    params = []
+    if subjects:
+        placeholders = ", ".join("?" * len(subjects))
+        sql += f" WHERE T.aine IN ({placeholders})"
+        params = list(subjects)
+    sql += " ORDER BY T.aine"
 
-    return db.query(sql)
+    return db.query(sql, params)
 
 def get_test(test_id):
     sql = """SELECT users.username,

@@ -7,35 +7,20 @@ def add_test(aine, aihe, vuosi, filename, content_type, data, user_id):
     db.execute(sql, [aine, aihe, vuosi, filename, content_type, data, user_id])
 
 
-def get_tests(subjects=None, query=None):
-    sql = """SELECT T.id,
-                    T.aine,
-                    T.aihe,
-                    T.vuosi,
-                    T.user_id,
-                    U.username
-             FROM tests AS T
-             JOIN users AS U ON T.user_id = U.id"""
-    conditions = []
-    params = []
-
-    if subjects:
-        placeholders = ", ".join("?" * len(subjects))
-        conditions.append(f"T.aine IN ({placeholders})")
-        params.extend(subjects)
-
-    if query:
-        conditions.append(
-            "(U.username LIKE ? OR T.aihe LIKE ? "
-            "OR CAST(T.vuosi AS TEXT) LIKE ?)"
-        )
-        like = "%" + query + "%"
-        params.extend([like, like, like])
-
-    if conditions:
-        sql += " WHERE " + " AND ".join(conditions)
-    sql += " ORDER BY T.aine"
-
+def get_tests(subjects=None, query=None, page=1, page_size=20):
+    """Return one page of tests matching the filters."""
+    where, params = _filters(subjects, query)
+    sql = f"""SELECT T.id,
+                     T.aine,
+                     T.aihe,
+                     T.vuosi,
+                     T.user_id,
+                     U.username
+              FROM tests AS T
+              JOIN users AS U ON T.user_id = U.id{where}
+              ORDER BY T.aine, T.aihe, T.id
+              LIMIT ? OFFSET ?"""
+    params.extend([page_size, (page - 1) * page_size])
     return db.query(sql, params)
 
 def get_test(test_id):
@@ -73,3 +58,31 @@ def get_file(test_id):
     sql = "SELECT filename, content_type, file FROM tests WHERE id = ?"
     result = db.query(sql, [test_id])
     return result[0] if result else None
+
+def _filters(subjects, query):
+    conditions = []
+    params = []
+
+    if subjects:
+        placeholders = ", ".join("?" * len(subjects))
+        conditions.append(f"T.aine IN ({placeholders})")
+        params.extend(subjects)
+
+    if query:
+        conditions.append(
+            "(U.username LIKE ? OR T.aihe LIKE ? "
+            "OR CAST(T.vuosi AS TEXT) LIKE ?)"
+        )
+        like = "%" + query + "%"
+        params.extend([like, like, like])
+
+    where = " WHERE " + " AND ".join(conditions) if conditions else ""
+    return where, params
+
+def count_tests(subjects=None, query=None):
+    """Return the number of tests matching the filters."""
+    where, params = _filters(subjects, query)
+    sql = f"""SELECT COUNT(*) AS count
+              FROM tests AS T
+              JOIN users AS U ON T.user_id = U.id{where}"""
+    return db.query(sql, params)[0]["count"]

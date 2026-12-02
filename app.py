@@ -8,6 +8,7 @@ import tests
 import users
 import comments
 import favorites
+import math
 
 MIN_COMMENT, MAX_COMMENT = 1, 500
 MAX_YEAR = date.today().year + 1
@@ -18,6 +19,7 @@ MIN_TOPIC, MAX_TOPIC = 3, 20
 MAX_FILE_SIZE = 5 * 1024 * 1024
 ALLOWED_TYPES = {".pdf": "application/pdf"}
 SUBJECTS = ["Fysiikka", "Kemia", "Matematiikka"]
+PAGE_SIZE = 20
 
 app = Flask(__name__)
 app.secret_key = config.secret_key
@@ -84,13 +86,25 @@ def index():
         selected = SUBJECTS
     query = request.args.get("query", "").strip()
 
-    all_tests = tests.get_tests(selected, query)
+    test_count = tests.count_tests(selected, query)
+    page_count = max(math.ceil(test_count / PAGE_SIZE), 1)
+
+    try:
+        page = int(request.args.get("page", 1))
+    except ValueError:
+        page = 1
+    page = min(max(page, 1), page_count)
+
+    all_tests = tests.get_tests(selected, query, page, PAGE_SIZE)
     return render_template(
         "index.html",
         tests=all_tests,
         subjects=SUBJECTS,
         selected=selected,
         query=query,
+        page=page,
+        page_count=page_count,
+        test_count=test_count,
     )
 
 @app.route("/user/<int:user_id>")

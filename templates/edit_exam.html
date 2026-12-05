@@ -10,13 +10,14 @@
   <p>{{ error }}</p>
   {% endif %}
   <h2>Muokkaa koetta:</h2>
-  <form action="/update_test" method="post" enctype="multipart/form-data">
+  <form action="/update_exam" method="post" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
     <p>
       Aine: <br />
 
-      <select name="aine" required>
+      <select name="subject" required>
       {% for s in ["Kemia", "Matematiikka", "Fysiikka"] %}
-        <option value="{{ s }}" {% if s == test.aine %}selected{% endif %}>
+        <option value="{{ s }}" {% if s == exam.subject %}selected{% endif %}>
         {{ s }}
         </option>
       {% endfor %}
@@ -25,24 +26,24 @@
     </p>
     <p>
       Aihe: <br />
-      <input type="text" name="aihe" value="{{ test.aihe }}"/>
+      <input type="text" name="topic" value="{{ exam.topic }}"/>
     </p>
     <p>
       Vuosi: <br />
-      <select name="vuosi" required>
+      <select name="year" required>
       {% for y in [2026, 2025, 2024] %}
-        <option value="{{ y }}" {% if y == test.vuosi %}selected{% endif %}>
+        <option value="{{ y }}" {% if y == exam.year %}selected{% endif %}>
         {{ y }}
         </option>
       {% endfor %}
       </select>
     </p>
     <p>
-      Nykyinen koe: {{ test.filename }} <br />
+      Nykyinen koe: {{ exam.filename }} <br />
       Vaihda tiedosto (valinnainen): <br />
       <input type="file" name="file" accept=".pdf" />
     </p>
-    <input type="hidden" name="test_id" value="{{ test.id }}" />
+    <input type="hidden" name="exam_id" value="{{ exam.id }}" />
     <input type="submit" value="Päivitä koetta" />
   </form>
   <p>

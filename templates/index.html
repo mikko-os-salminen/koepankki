@@ -23,7 +23,7 @@
   </p>
 
   <p>
-    <a href="/new_test">Lisää uusi koe</a>
+    <a href="/new_exam">Lisää uusi koe</a>
   </p>
   {% else %}
   <p>
@@ -42,7 +42,7 @@
     <p>
       {% for subject in subjects %}
       <label>
-        <input type="checkbox" name="aine" value="{{ subject }}"
+        <input type="checkbox" name="subject" value="{{ subject }}"
                {% if subject in selected %}checked{% endif %} />
         {{ subject }}
       </label>
@@ -51,7 +51,7 @@
   </form>
 
   <h2>Lista kokeista:</h2>
-  <p>Kokeita yhteensä {{ test_count }}</p>
+  <p>Kokeita yhteensä {{ exam_count }}</p>
 
   <table>
     <thead>
@@ -63,12 +63,12 @@
       </tr>
     </thead>
     <tbody>
-      {% for test in tests %}
+      {% for exam in exams %}
       <tr>
-        <td><a href="/user/{{ test.user_id }}">{{ test.username }}</a></td>
-        <td>{{ test.aine }}</td>
-        <td><a href="/test/{{ test.id }}">{{ test.aihe }}</a></td>
-        <td>{{ test.vuosi }}</td>
+        <td><a href="/user/{{ exam.user_id }}">{{ exam.username }}</a></td>
+        <td>{{ exam.subject }}</td>
+        <td><a href="/exam/{{ exam.id }}">{{ exam.topic }}</a></td>
+        <td>{{ exam.year }}</td>
       </tr>
       {% else %}
       <tr>
@@ -81,11 +81,11 @@
   {% if page_count > 1 %}
   <p>
     {% if page > 1 %}
-    <a href="{{ url_for('index', page=page - 1, query=query or None, aine=selected) }}">« Edellinen</a>
+    <a href="{{ url_for('index', page=page - 1, query=query or None, subject=selected) }}">« Edellinen</a>
     {% endif %}
     Sivu {{ page }} / {{ page_count }}
     {% if page < page_count %}
-    <a href="{{ url_for('index', page=page + 1, query=query or None, aine=selected) }}">Seuraava »</a>
+    <a href="{{ url_for('index', page=page + 1, query=query or None, subject=selected) }}">Seuraava »</a>
     {% endif %}
   </p>
   {% endif %}

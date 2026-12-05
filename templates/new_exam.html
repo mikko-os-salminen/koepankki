@@ -10,10 +10,11 @@
   <p>{{ error }}</p>
   {% endif %}
   <h2>Lisää uusi koe:</h2>
-  <form action="/create_test" method="post" enctype="multipart/form-data">
+  <form action="/create_exam" method="post" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
     <p>
       Aine: <br />
-      <select name="aine" required>
+      <select name="subject" required>
         <option value="" disabled selected>Valitse aine</option>
         <option value="Fysiikka">Fysiikka</option>
         <option value="Kemia">Kemia</option>
@@ -22,11 +23,11 @@
     </p>
     <p>
       Aihe: <br />
-      <input type="text" name="aihe" minlength="3" maxlength="20" required />
+      <input type="text" name="topic" minlength="3" maxlength="20" required />
     </p>
     <p>
       Vuosi: <br />
-      <select name="vuosi" required>
+      <select name="year" required>
         <option value="" disabled selected>Valitse vuosi</option>
         <option value="2026">2026</option>
         <option value="2025">2025</option>

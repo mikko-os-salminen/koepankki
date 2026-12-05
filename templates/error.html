@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>Virhe {{ code }}</title>
+</head>
+
+<body>
+  <h1>Virhe {{ code }}</h1>
+  <p>{{ message }}</p>
+  {% if code == 403 and not session.user_id %}
+  <p><a href="/login">Kirjaudu sisään</a></p>
+  {% endif %}
+  <p><a href="/">Palaa etusivulle</a></p>
+</body>
+
+</html>

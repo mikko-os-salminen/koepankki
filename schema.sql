@@ -4,11 +4,11 @@ CREATE TABLE users (
     password_hash TEXT
 );
 
-CREATE TABLE tests (
+CREATE TABLE exams (
     id INTEGER PRIMARY KEY,
-    aine TEXT,
-    aihe TEXT,
-    vuosi INTEGER,
+    subject TEXT,
+    topic TEXT,
+    year INTEGER,
     filename TEXT,
     content_type TEXT,
     file BLOB,
@@ -17,7 +17,7 @@ CREATE TABLE tests (
 
 CREATE TABLE comments (
     id INTEGER PRIMARY KEY,
-    test_id INTEGER REFERENCES tests,
+    exam_id INTEGER REFERENCES exams,
     user_id INTEGER REFERENCES users,
     content TEXT,
     visible_to_author INTEGER DEFAULT 0,
@@ -26,6 +26,6 @@ CREATE TABLE comments (
 
 CREATE TABLE favorites (
     user_id INTEGER REFERENCES users,
-    test_id INTEGER REFERENCES tests,
-    PRIMARY KEY (user_id, test_id)
+    exam_id INTEGER REFERENCES exams,
+    PRIMARY KEY (user_id, exam_id)
 );

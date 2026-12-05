@@ -7,9 +7,10 @@
 
 <body>
   <h2>Poista koe</h2>
-  <p>Koe: {{ test.aine, test.aihe, test.vuosi }}</p>
+  <p>Koe: {{ exam.subject, exam.topic, exam.year }}</p>
   <p>Haluatko varmasti poistaa kokeen?</p>
-  <form action="/remove_test/{{ test.id }}" method="post">
+  <form action="/remove_exam/{{ exam.id }}" method="post">
+    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
     <input type="submit" name="remove" value="Poista koe">
     <input type="submit" name="back" value="Palaa takaisin">
   </form>

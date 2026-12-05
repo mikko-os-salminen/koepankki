@@ -2,44 +2,46 @@
 <html>
 
 <head>
-  <title>{{test.aihe}}</title>
+  <title>{{exam.topic}}</title>
 </head>
 
 
 <body>
 
 
-  {% if session.user_id == test.user_id %}
+  {% if session.user_id == exam.user_id %}
   <p>
-    <a href="/edit_test/{{ test.id }}">Muokkaa</a>
-    <a href="/remove_test/{{ test.id }}">Poista</a>
+    <a href="/edit_exam/{{ exam.id }}">Muokkaa</a>
+    <a href="/remove_exam/{{ exam.id }}">Poista</a>
   </p>
   {% endif %}
 
   <h2>Kokeen tiedot:</h2>
   <p>
-    Kokeen pitäjä: <a href="/user/{{ test.user_id }}">{{ test.username }}</a>
+    Kokeen pitäjä: <a href="/user/{{ exam.user_id }}">{{ exam.username }}</a>
   </p>
   <p>
-    Aine: {{ test.aine }}
+    Aine: {{ exam.subject }}
   </p>
   <p>
-    Aihe: {{ test.aihe }}
+    Aihe: {{ exam.topic }}
   </p>
   <p>
-    Vuosi: {{ test.vuosi }}
+    Vuosi: {{ exam.year }}
   </p>
-  {% if test.filename %}
-  <p><a href="/file/{{ test.id }}">{{ test.filename }}</a></p>
+  {% if exam.filename %}
+  <p><a href="/file/{{ exam.id }}">{{ exam.filename }}</a></p>
   {% endif %}
 
 {% if session.user_id %}
   {% if is_favorite %}
-  <form action="/unfavorite/{{ test.id }}" method="post">
+  <form action="/unfavorite/{{ exam.id }}" method="post">
+    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
     <input type="submit" value="Poista suosikeista" />
   </form>
   {% else %}
-  <form action="/favorite/{{ test.id }}" method="post">
+  <form action="/favorite/{{ exam.id }}" method="post">
+    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
     <input type="submit" value="Merkitse suosikiksi" />
   </form>
   {% endif %}
@@ -69,7 +71,7 @@
   <p>{{ error }}</p>
   {% endif %}
   <form action="/add_comment" method="post">
-    <input type="hidden" name="test_id" value="{{ test.id }}" />
+    <input type="hidden" name="exam_id" value="{{ exam.id }}" />
     <p>
       Kommentti: <br />
       <textarea name="content" rows="4" cols="50" maxlength="500" required></textarea>

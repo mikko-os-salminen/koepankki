@@ -11,19 +11,19 @@
   <h1>Käyttäjä {{ user.username }}</h1>
   
   <p>
-  Omia kokeita yhteensä {{ tests | count }}
+  Omia kokeita yhteensä {{ exams | count }}
   </p>
   <h2>Kokeet:</h2>
   <ul>
-    {% for test in tests %}
-    <li><a href="/test/{{ test.id }}">{{ test.aine }}: {{ test.aihe }}, {{ test.vuosi }}</a></li>
+    {% for exam in exams %}
+    <li><a href="/exam/{{ exam.id }}">{{ exam.subject }}: {{ exam.topic }}, {{ exam.year }}</a></li>
     {% endfor %}
   </ul>
 
   {% if session.user_id == user.id %}
 
   <p>
-    Suosikiksi lisättyjä kokeita yhteensä {{ favorite_tests | count }}
+    Suosikiksi lisättyjä kokeita yhteensä {{ favorite_exams | count }}
   </p>
   <h2>Suosikkikokeet</h2>
 
@@ -32,12 +32,12 @@
       <tr><th>Tekijä</th><th>Aine</th><th>Aihe</th><th>Vuosi</th></tr>
     </thead>
     <tbody>
-      {% for test in favorite_tests %}
+      {% for exam in favorite_exams %}
       <tr>
-        <td>{{ test.username }}</td>
-        <td>{{ test.aine }}</td>
-        <td><a href="/test/{{ test.id }}">{{ test.aihe }}</a></td>
-        <td>{{ test.vuosi }}</td>
+        <td>{{ exam.username }}</td>
+        <td>{{ exam.subject }}</td>
+        <td><a href="/exam/{{ exam.id }}">{{ exam.topic }}</a></td>
+        <td>{{ exam.year }}</td>
       </tr>
       {% else %}
       <tr><td colspan="4">Ei suosikkeja.</td></tr>

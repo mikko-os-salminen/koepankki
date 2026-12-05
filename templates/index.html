@@ -32,6 +32,7 @@
   </p>
   {% endif %}
 
+  {% if session.user_id %}
   <form action="/" method="get">
     <p>
       <input type="text" name="query" value="{{ query }}" size="35"
@@ -90,6 +91,9 @@
     <a href="{{ url_for('index', page=page + 1, query=query or None, subject=selected) }}">Seuraava »</a>
     {% endif %}
   </p>
+  {% endif %}
+  {% else %}
+  <p>Kirjaudu sisään nähdäksesi kokeet.</p>
   {% endif %}
 </body>
 

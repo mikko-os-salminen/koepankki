@@ -179,6 +179,9 @@ def render_exam_page(exam, error=None, content="", visible_to_author=False):
 @app.route("/")
 def index():
     """Show the list of exams with search, subject filter and paging."""
+    if "user_id" not in session:
+        return render_template("index.html")
+
     subjects = exams.get_all_classes().get(SUBJECT_CLASS, [])
     selected = [s for s in request.args.getlist("subject") if s in subjects]
     if not selected:
@@ -210,6 +213,9 @@ def index():
 @app.route("/user/<int:user_id>")
 def show_user(user_id):
     """Show a user's page with their exams and, for the user, favorites."""
+    if "user_id" not in session:
+        return redirect("/login")
+
     user = users.get_user(user_id)
     if not user:
         abort(404, description="Käyttäjää ei löytynyt.")
@@ -230,6 +236,9 @@ def show_user(user_id):
 @app.route("/exam/<int:exam_id>")
 def show_exam(exam_id):
     """Show a single exam."""
+    if "user_id" not in session:
+        return redirect("/login")
+
     exam = get_exam_or_404(exam_id)
     return render_exam_page(exam)
 

@@ -2,13 +2,10 @@
 <html>
 
 <head>
-  <title>{{exam.topic}}</title>
+  <title>{{ exam.topic }}</title>
 </head>
 
-
 <body>
-
-
   {% if session.user_id == exam.user_id %}
   <p>
     <a href="/edit_exam/{{ exam.id }}">Muokkaa</a>
@@ -26,71 +23,73 @@
   <p>
     Aihe: {{ exam.topic }}
   </p>
+  {% for group in classes|groupby("title") if group.grouper != "Aine" %}
   <p>
-    Vuosi: {{ exam.year }}
+    {{ group.grouper }}: {{ group.list|map(attribute="value")|join(", ") }}
   </p>
+  {% endfor %}
   {% if exam.filename %}
   <p><a href="/file/{{ exam.id }}">{{ exam.filename }}</a></p>
   {% endif %}
 
-{% if session.user_id %}
-  {% if is_favorite %}
-  <form action="/unfavorite/{{ exam.id }}" method="post">
-    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
-    <input type="submit" value="Poista suosikeista" />
-  </form>
-  {% else %}
-  <form action="/favorite/{{ exam.id }}" method="post">
-    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
-    <input type="submit" value="Merkitse suosikiksi" />
-  </form>
-  {% endif %}
-{% endif %}
-
-<h3>Kommentit</h3>
-
-{% for comment in comments %}
-<p>
-  <strong>{{ comment.username }}</strong> ({{ comment.sent_at }})
-  {% if comment.user_id == session.user_id %}
-    {% if comment.visible_to_author %}
-      – näkyy kokeen tekijälle
+  {% if session.user_id %}
+    {% if is_favorite %}
+    <form action="/unfavorite/{{ exam.id }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
+      <input type="submit" value="Poista suosikeista" />
+    </form>
     {% else %}
-      – näkyy vain sinulle
+    <form action="/favorite/{{ exam.id }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
+      <input type="submit" value="Merkitse suosikiksi" />
+    </form>
     {% endif %}
   {% endif %}
-  <br />
-  {{ comment.content }}
-</p>
-{% else %}
-<p>Ei kommentteja.</p>
-{% endfor %}
 
-{% if session.user_id %}
-  {% if error %}
-  <p>{{ error }}</p>
-  {% endif %}
-  <form action="/add_comment" method="post">
+  <h3>Kommentit</h3>
+
+  {% for comment in comments %}
+  <p>
+    <strong>{{ comment.username }}</strong> ({{ comment.sent_at }})
+    {% if comment.user_id == session.user_id %}
+      {% if comment.visible_to_author %}
+        – näkyy kokeen tekijälle
+      {% else %}
+        – näkyy vain sinulle
+      {% endif %}
+    {% endif %}
+    <br />
+    {{ comment.content }}
+  </p>
+  {% else %}
+  <p>Ei kommentteja.</p>
+  {% endfor %}
+
+  {% if session.user_id %}
+  <form action="/add_comment" method="post" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
     <input type="hidden" name="exam_id" value="{{ exam.id }}" />
     <p>
       Kommentti: <br />
-      <textarea name="content" rows="4" cols="50" maxlength="500" required></textarea>
+      <textarea name="content" rows="4" cols="50" maxlength="500">{{ content }}</textarea>
+      {% if error %}<br /><strong>{{ error }}</strong>{% endif %}
     </p>
     <p>
       <label>
-        <input type="checkbox" name="visible_to_author" />
+        <input type="checkbox" name="visible_to_author"
+               {% if visible_to_author %}checked{% endif %} />
         Näytä kommentti myös kokeen tekijälle
       </label>
     </p>
     <input type="submit" value="Lähetä kommentti" />
   </form>
-{% else %}
+  {% else %}
   <p><a href="/login">Kirjaudu sisään</a> kommentoidaksesi.</p>
-{% endif %}
+  {% endif %}
 
   <p>
     <a href="/">Palaa etusivulle</a>
-  <p>
+  </p>
 </body>
 
 </html>

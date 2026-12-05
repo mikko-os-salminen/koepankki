@@ -15,20 +15,28 @@
   </p>
   <p>
     <a href="/">Palaa etusivulle</a>
-  <p>  
+  </p>
   {% else %}
-  <form action="/login" method="post">
+  <h2>Kirjaudu sisään</h2>
+  <form action="/login" method="post" novalidate>
     <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
     <p>
       Tunnus: <br />
-      <input type="text" name="username" />
+      <input type="text" name="username" value="{{ username }}" />
     </p>
     <p>
       Salasana: <br />
       <input type="password" name="password" />
+      {% if error %}<br /><strong>{{ error }}</strong>{% endif %}
     </p>
     <input type="submit" value="Kirjaudu" />
   </form>
+  <p>
+    <a href="/register">Luo tunnus</a>
+  </p>
+  <p>
+    <a href="/">Palaa etusivulle</a>
+  </p>
   {% endif %}
 </body>
 

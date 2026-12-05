@@ -24,14 +24,22 @@ def is_favorite(user_id, exam_id):
 def get_favorites(user_id):
     """Return the favorite exams of the user."""
     sql = """SELECT E.id,
-                    E.subject,
+                    S.value AS subject,
                     E.topic,
-                    E.year,
+                    Y.value AS year,
+                    (SELECT GROUP_CONCAT(G.value, ', ')
+                     FROM exam_classes AS G
+                     WHERE G.exam_id = E.id
+                       AND G.title = 'Vuosiluokka') AS grades,
                     E.user_id,
                     U.username
              FROM favorites AS F
              JOIN exams AS E ON F.exam_id = E.id
              JOIN users AS U ON E.user_id = U.id
+             LEFT JOIN exam_classes AS S
+                    ON S.exam_id = E.id AND S.title = 'Aine'
+             LEFT JOIN exam_classes AS Y
+                    ON Y.exam_id = E.id AND Y.title = 'Vuosi'
              WHERE F.user_id = ?
-             ORDER BY E.subject, E.topic"""
+             ORDER BY S.value, E.topic"""
     return db.query(sql, [user_id])

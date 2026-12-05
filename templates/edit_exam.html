@@ -6,49 +6,43 @@
 </head>
 
 <body>
-  {% if error %}
-  <p>{{ error }}</p>
-  {% endif %}
+  {% from "class_field.html" import class_field %}
   <h2>Muokkaa koetta:</h2>
-  <form action="/update_exam" method="post" enctype="multipart/form-data">
+  {% if errors %}
+  <p>Korjaa merkityt kentät.</p>
+  {% endif %}
+
+  <form action="/update_exam" method="post" enctype="multipart/form-data"
+        novalidate>
     <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
-    <p>
-      Aine: <br />
+    <input type="hidden" name="exam_id" value="{{ exam.id }}" />
 
-      <select name="subject" required>
-      {% for s in ["Kemia", "Matematiikka", "Fysiikka"] %}
-        <option value="{{ s }}" {% if s == exam.subject %}selected{% endif %}>
-        {{ s }}
-        </option>
-      {% endfor %}
-      </select>
+    {% if "Aine" in all_classes %}
+    {{ class_field("Aine", all_classes["Aine"], selected_classes, errors,
+                   multi_classes) }}
+    {% endif %}
 
-    </p>
     <p>
       Aihe: <br />
-      <input type="text" name="topic" value="{{ exam.topic }}"/>
+      <input type="text" name="topic" value="{{ exam.topic }}" maxlength="20" />
+      {% if errors.topic %}<br /><strong>{{ errors.topic }}</strong>{% endif %}
     </p>
-    <p>
-      Vuosi: <br />
-      <select name="year" required>
-      {% for y in [2026, 2025, 2024] %}
-        <option value="{{ y }}" {% if y == exam.year %}selected{% endif %}>
-        {{ y }}
-        </option>
-      {% endfor %}
-      </select>
-    </p>
+
+    {% for title, values in all_classes.items() if title != "Aine" %}
+    {{ class_field(title, values, selected_classes, errors, multi_classes) }}
+    {% endfor %}
+
     <p>
       Nykyinen koe: {{ exam.filename }} <br />
       Vaihda tiedosto (valinnainen): <br />
       <input type="file" name="file" accept=".pdf" />
+      {% if errors.file %}<br /><strong>{{ errors.file }}</strong>{% endif %}
     </p>
-    <input type="hidden" name="exam_id" value="{{ exam.id }}" />
     <input type="submit" value="Päivitä koetta" />
   </form>
   <p>
     <a href="/">Palaa etusivulle</a>
-  </p>  
+  </p>
 </body>
 
 </html>

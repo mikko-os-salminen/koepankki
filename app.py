@@ -3,7 +3,7 @@
 import io
 import math
 import os
-from datetime import date
+import secrets
 
 from flask import (Flask, abort, redirect, render_template, request,
                    send_file, session)
@@ -13,25 +13,24 @@ import comments
 import config
 import exams
 import favorites
-import secrets
 import users
 
 MIN_COMMENT, MAX_COMMENT = 1, 500
-MIN_YEAR = 2024
-MAX_YEAR = date.today().year + 1
 MIN_USERNAME, MAX_USERNAME = 5, 20
 MIN_PASSWORD, MAX_PASSWORD = 8, 20
 MIN_TOPIC, MAX_TOPIC = 3, 20
 MAX_FILE_SIZE = 5 * 1024 * 1024
 ALLOWED_TYPES = {".pdf": "application/pdf"}
-SUBJECTS = ["Fysiikka", "Kemia", "Matematiikka"]
+SUBJECT_CLASS = "Aine"
+MULTI_CLASSES = {"Vuosiluokka"}
 PAGE_SIZE = 20
-YEARS = list(range(MAX_YEAR, MIN_YEAR - 1, -1))
 DEFAULT_ERRORS = {
     400: "Pyyntö oli virheellinen.",
     403: "Sinulla ei ole oikeutta tähän toimintoon.",
     404: "Sivua ei löytynyt.",
+    405: "Tätä osoitetta ei voi avata tällä tavalla.",
     413: "Tiedosto on liian suuri (enintään 5 Mt).",
+    500: "Palvelimella tapahtui virhe. Yritä myöhemmin uudelleen.",
 }
 
 app = Flask(__name__)
@@ -39,15 +38,41 @@ app.secret_key = config.secret_key
 app.config["MAX_CONTENT_LENGTH"] = MAX_FILE_SIZE
 
 
-@app.errorhandler(413)
-def file_too_large(_error):
-    """Show a message when the uploaded file is too large."""
-    return "VIRHE: tiedosto on liian suuri (enintään 5 Mt)", 413
+@app.before_request
+def csrf_protect():
+    """Create a CSRF token for the session and check it on POST requests."""
+    if "csrf_token" not in session:
+        session["csrf_token"] = secrets.token_hex(16)
+
+    if request.method == "POST":
+        token = request.form.get("csrf_token", "")
+        expected = session["csrf_token"]
+        if not secrets.compare_digest(token.encode(), expected.encode()):
+            abort(403, description="Lomakkeen tunniste puuttuu tai on "
+                                   "vanhentunut. Lataa sivu uudelleen ja "
+                                   "yritä uudelleen.")
+
 
 @app.context_processor
-def inject_options():
-    """Make the subject and year options available in every template."""
-    return {"subjects": SUBJECTS, "years": YEARS}
+def inject_defaults():
+    """Give every template an empty errors dictionary and the classes
+    that allow several choices."""
+    return {"errors": {}, "multi_classes": MULTI_CLASSES}
+
+
+@app.errorhandler(400)
+@app.errorhandler(403)
+@app.errorhandler(404)
+@app.errorhandler(405)
+@app.errorhandler(413)
+@app.errorhandler(500)
+def show_error(error):
+    """Show an error page. A description given to abort() is shown as is."""
+    message = DEFAULT_ERRORS.get(error.code, "Tapahtui virhe.")
+    if error.description != type(error).description:
+        message = error.description
+    return render_template("error.html", code=error.code,
+                           message=message), error.code
 
 
 def require_login():
@@ -81,7 +106,7 @@ def validate_file(file):
     filename = secure_filename(file.filename)
     extension = os.path.splitext(filename)[1].lower()
     if extension not in ALLOWED_TYPES:
-        return None, "Ainoa sallittu tiedostotyyppi on PDF"
+        return None, "Ainoa sallittu tiedostotyyppi on PDF."
 
     data = file.read()
     if not data:
@@ -89,27 +114,50 @@ def validate_file(file):
     return (filename, ALLOWED_TYPES[extension], data), None
 
 
-def validate_exam(subject, topic, year):
-    """Return (year as int, error message). The error is None if valid."""
-    if subject not in SUBJECTS:
-        return None, "Valitse aine listasta."
+def validate_classes(entries, all_classes):
+    """Return (classes, errors) for the chosen "title:value" entries.
 
-    if not MIN_TOPIC <= len(topic) <= MAX_TOPIC:
-        return None, (
+    Classes is a list of (title, value) pairs. Every class needs one
+    choice, and only the classes in MULTI_CLASSES allow several.
+    """
+    classes = []
+    for entry in entries:
+        if not entry:
+            continue
+        title, _, value = entry.partition(":")
+        if value not in all_classes.get(title, []):
+            abort(400, description="Lomakkeessa oli virheellinen valinta.")
+        if (title, value) not in classes:
+            classes.append((title, value))
+
+    errors = {}
+    for title in all_classes:
+        count = sum(1 for class_title, _ in classes if class_title == title)
+        if count == 0:
+            errors[title] = f"Valitse {title.lower()}."
+        elif count > 1 and title not in MULTI_CLASSES:
+            errors[title] = f"Valitse vain yksi {title.lower()}."
+    return classes, errors
+
+
+def validate_exam(topic, entries, all_classes):
+    """Return (classes, errors). Errors map field names to messages."""
+    classes, errors = validate_classes(entries, all_classes)
+
+    if not topic:
+        errors["topic"] = "Aihe ei voi olla tyhjä."
+    elif not MIN_TOPIC <= len(topic) <= MAX_TOPIC:
+        errors["topic"] = (
             f"Aiheen pitää olla {MIN_TOPIC}-{MAX_TOPIC} merkkiä pitkä."
         )
 
-    try:
-        int_year = int(year)
-    except ValueError:
-        int_year = None
+    return classes, errors
 
-    if int_year is None or not MIN_YEAR <= int_year <= MAX_YEAR:
-        return None, (
-            f"Vuosiluvun pitää olla kokonaisluku väliltä "
-            f"{MIN_YEAR}-{MAX_YEAR}."
-        )
-    return int_year, None
+
+def class_entries(rows):
+    """Turn class rows into "title:value" strings used by the forms."""
+    return [row["title"] + ":" + row["value"] for row in rows]
+
 
 def render_exam_page(exam, error=None, content="", visible_to_author=False):
     """Render the exam page with the comments the user may see."""
@@ -118,6 +166,7 @@ def render_exam_page(exam, error=None, content="", visible_to_author=False):
     return render_template(
         "show_exam.html",
         exam=exam,
+        classes=exams.get_classes(exam["id"]),
         comments=comments.get_comments(exam["id"], user_id, is_owner),
         is_favorite=bool(user_id) and favorites.is_favorite(user_id,
                                                             exam["id"]),
@@ -127,24 +176,13 @@ def render_exam_page(exam, error=None, content="", visible_to_author=False):
     )
 
 
-@app.errorhandler(400)
-@app.errorhandler(403)
-@app.errorhandler(404)
-@app.errorhandler(413)
-def show_error(error):
-    """Show an error page. A description given to abort() is shown as is."""
-    message = DEFAULT_ERRORS.get(error.code, "Tapahtui virhe.")
-    if error.description != type(error).description:
-        message = error.description
-    return render_template("error.html", code=error.code,
-                           message=message), error.code
-
 @app.route("/")
 def index():
     """Show the list of exams with search, subject filter and paging."""
-    selected = [s for s in request.args.getlist("subject") if s in SUBJECTS]
+    subjects = exams.get_all_classes().get(SUBJECT_CLASS, [])
+    selected = [s for s in request.args.getlist("subject") if s in subjects]
     if not selected:
-        selected = SUBJECTS
+        selected = subjects
     query = request.args.get("query", "").strip()
 
     exam_count = exams.count_exams(selected, query)
@@ -160,7 +198,7 @@ def index():
     return render_template(
         "index.html",
         exams=all_exams,
-        subjects=SUBJECTS,
+        subjects=subjects,
         selected=selected,
         query=query,
         page=page,
@@ -168,16 +206,6 @@ def index():
         exam_count=exam_count,
     )
 
-@app.before_request
-def csrf_protect():
-    """Create a CSRF token for the session and check it on POST requests."""
-    if "csrf_token" not in session:
-        session["csrf_token"] = secrets.token_hex(16)
-
-    if request.method == "POST":
-        token = request.form.get("csrf_token", "")
-        if not secrets.compare_digest(token, session["csrf_token"]):
-            abort(403)
 
 @app.route("/user/<int:user_id>")
 def show_user(user_id):
@@ -211,7 +239,9 @@ def new_exam():
     """Show the form for adding an exam."""
     if "user_id" not in session:
         return redirect("/login")
-    return render_template("new_exam.html")
+    return render_template("new_exam.html",
+                           all_classes=exams.get_all_classes(),
+                           selected_classes=[])
 
 
 @app.route("/create_exam", methods=["POST"])
@@ -219,26 +249,25 @@ def create_exam():
     """Validate the form and save a new exam."""
     require_login()
 
-    subject = request.form["subject"]
-    topic = request.form["topic"].strip()
-    year = request.form["year"]
+    all_classes = exams.get_all_classes()
+    topic = request.form.get("topic", "").strip()
+    entries = request.form.getlist("classes")
 
-    int_year, error_message = validate_exam(subject, topic, year)
-    file_info = None
-    if not error_message:
-        file_info, error_message = validate_file(request.files.get("file"))
+    classes, form_errors = validate_exam(topic, entries, all_classes)
+    file_info, file_error = validate_file(request.files.get("file"))
+    if file_error:
+        form_errors["file"] = file_error
 
-    if not error_message:
-        exams.add_exam(subject, topic, int_year, file_info,
-                       session["user_id"])
+    if not form_errors:
+        exams.add_exam(topic, file_info, session["user_id"], classes)
         return redirect("/")
 
     return render_template(
         "new_exam.html",
-        error=error_message,
-        subject=subject,
+        errors=form_errors,
+        all_classes=all_classes,
+        selected_classes=entries,
         topic=topic,
-        year=year
     )
 
 
@@ -246,7 +275,12 @@ def create_exam():
 def edit_exam(exam_id):
     """Show the form for editing an exam."""
     exam = require_owner(exam_id)
-    return render_template("edit_exam.html", exam=exam)
+    return render_template(
+        "edit_exam.html",
+        exam=exam,
+        all_classes=exams.get_all_classes(),
+        selected_classes=class_entries(exams.get_classes(exam_id)),
+    )
 
 
 @app.route("/update_exam", methods=["POST"])
@@ -255,31 +289,36 @@ def update_exam():
     exam_id = request.form["exam_id"]
     old_exam = require_owner(exam_id)
 
-    subject = request.form["subject"]
-    topic = request.form["topic"].strip()
-    year = request.form["year"]
+    all_classes = exams.get_all_classes()
+    topic = request.form.get("topic", "").strip()
+    entries = request.form.getlist("classes")
     file = request.files.get("file")
-    validate_exam(subject, topic, year)
 
-    int_year, error_message = validate_exam(topic, year)
+    classes, form_errors = validate_exam(topic, entries, all_classes)
     file_info = None
-    if not error_message and file and file.filename:
-        file_info, error_message = validate_file(file)
+    if file and file.filename:
+        file_info, file_error = validate_file(file)
+        if file_error:
+            form_errors["file"] = file_error
 
-    if not error_message:
-        exams.update_exam(exam_id, subject, topic, int_year)
+    if not form_errors:
+        exams.update_exam(exam_id, topic, classes)
         if file_info:
             exams.update_file(exam_id, *file_info)
         return redirect("/exam/" + str(exam_id))
 
     exam = {
         "id": exam_id,
-        "subject": subject,
         "topic": topic,
-        "year": year,
         "filename": old_exam["filename"],
     }
-    return render_template("edit_exam.html", error=error_message, exam=exam)
+    return render_template(
+        "edit_exam.html",
+        errors=form_errors,
+        exam=exam,
+        all_classes=all_classes,
+        selected_classes=entries,
+    )
 
 
 @app.route("/remove_exam/<int:exam_id>", methods=["GET", "POST"])
@@ -310,12 +349,13 @@ def show_file(exam_id):
     )
 
 
+@app.route("/add_comment", methods=["POST"])
 def add_comment():
     """Add a comment to an exam."""
     require_login()
-    exam = get_exam_or_404(request.form["exam_id"])
+    exam = get_exam_or_404(request.form.get("exam_id", ""))
 
-    content = request.form["content"].strip()
+    content = request.form.get("content", "").strip()
     visible_to_author = "visible_to_author" in request.form
 
     if not MIN_COMMENT <= len(content) <= MAX_COMMENT:
@@ -358,24 +398,28 @@ def register():
 @app.route("/create_user", methods=["POST"])
 def create_user():
     """Validate the registration form and create a user."""
-    username = request.form["username"].strip()
-    password1 = request.form["password1"]
-    password2 = request.form["password2"]
+    username = request.form.get("username", "").strip()
+    password1 = request.form.get("password1", "")
+    password2 = request.form.get("password2", "")
 
-    error = None
+    form_errors = {}
     if not MIN_USERNAME <= len(username) <= MAX_USERNAME:
-        error = (f"Tunnuksen pitää olla {MIN_USERNAME}-{MAX_USERNAME} "
-                 "merkkiä pitkä.")
-    elif not MIN_PASSWORD <= len(password1) <= MAX_PASSWORD:
-        error = (f"Salasanan pitää olla {MIN_PASSWORD}-{MAX_PASSWORD} "
-                 "merkkiä pitkä.")
-    elif password1 != password2:
-        error = "Salasanat eivät ole samat."
-    elif not users.create_user(username, password1):
-        error = "Tunnus on jo varattu."
+        form_errors["username"] = (
+            f"Tunnuksen pitää olla {MIN_USERNAME}-{MAX_USERNAME} "
+            "merkkiä pitkä."
+        )
+    if not MIN_PASSWORD <= len(password1) <= MAX_PASSWORD:
+        form_errors["password1"] = (
+            f"Salasanan pitää olla {MIN_PASSWORD}-{MAX_PASSWORD} "
+            "merkkiä pitkä."
+        )
+    if password1 != password2:
+        form_errors["password2"] = "Salasanat eivät ole samat."
+    if not form_errors and not users.create_user(username, password1):
+        form_errors["username"] = "Tunnus on jo varattu."
 
-    if error:
-        return render_template("register.html", error=error,
+    if form_errors:
+        return render_template("register.html", errors=form_errors,
                                username=username)
     return render_template("create_user.html")
 
@@ -386,15 +430,17 @@ def login():
     if request.method == "GET":
         return render_template("login.html")
 
-    username = request.form["username"]
-    password = request.form["password"]
+    username = request.form.get("username", "")
+    password = request.form.get("password", "")
 
     user_id = users.check_login(username, password)
     if user_id is None:
-        return "VIRHE: väärä tunnus tai salasana"
+        return render_template("login.html", username=username,
+                               error="Väärä tunnus tai salasana.")
 
     session["user_id"] = user_id
     session["username"] = username
+    session["csrf_token"] = secrets.token_hex(16)
     return redirect("/")
 
 

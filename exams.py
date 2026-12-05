@@ -2,6 +2,26 @@
 
 import db
 
+# Subject and year have exactly one value per exam, so they can be joined
+# directly. Grade levels can have several values and are fetched with
+# GROUP_CONCAT so that one exam stays one row.
+_FROM = """FROM exams AS E
+           JOIN users AS U ON E.user_id = U.id
+           LEFT JOIN exam_classes AS S
+                  ON S.exam_id = E.id AND S.title = 'Aine'
+           LEFT JOIN exam_classes AS Y
+                  ON Y.exam_id = E.id AND Y.title = 'Vuosi'"""
+
+_COLUMNS = """E.id,
+              S.value AS subject,
+              E.topic,
+              Y.value AS year,
+              (SELECT GROUP_CONCAT(G.value, ', ')
+               FROM exam_classes AS G
+               WHERE G.exam_id = E.id AND G.title = 'Vuosiluokka') AS grades,
+              E.user_id,
+              U.username"""
+
 
 def _filters(subjects, query):
     """Build the WHERE clause and its parameters."""
@@ -10,13 +30,12 @@ def _filters(subjects, query):
 
     if subjects:
         placeholders = ", ".join("?" * len(subjects))
-        conditions.append(f"E.subject IN ({placeholders})")
+        conditions.append(f"S.value IN ({placeholders})")
         params.extend(subjects)
 
     if query:
         conditions.append(
-            "(U.username LIKE ? OR E.topic LIKE ? "
-            "OR CAST(E.year AS TEXT) LIKE ?)"
+            "(U.username LIKE ? OR E.topic LIKE ? OR Y.value LIKE ?)"
         )
         like = "%" + query + "%"
         params.extend([like, like, like])
@@ -25,40 +44,57 @@ def _filters(subjects, query):
     return where, params
 
 
-def add_exam(subject, topic, year, file_info, user_id):
-    """Add an exam together with its file.
+def get_all_classes():
+    """Return all class options as {title: [values]} in insertion order."""
+    sql = "SELECT title, value FROM classes ORDER BY id"
+    classes = {}
+    for row in db.query(sql):
+        classes.setdefault(row["title"], []).append(row["value"])
+    return classes
 
-    file_info is a (filename, content_type, data) tuple.
+
+def get_classes(exam_id):
+    """Return the classes chosen for an exam."""
+    sql = """SELECT title, value FROM exam_classes
+             WHERE exam_id = ? ORDER BY id"""
+    return db.query(sql, [exam_id])
+
+
+def _add_classes(exam_id, classes):
+    """Store (title, value) pairs for an exam."""
+    sql = "INSERT INTO exam_classes (exam_id, title, value) VALUES (?, ?, ?)"
+    for title, value in classes:
+        db.execute(sql, [exam_id, title, value])
+
+
+def add_exam(topic, file_info, user_id, classes):
+    """Add an exam together with its file and classes.
+
+    file_info is a (filename, content_type, data) tuple and classes
+    a list of (title, value) pairs.
     """
     filename, content_type, data = file_info
-    sql = """INSERT INTO exams (subject, topic, year, filename,
-                                content_type, file, user_id)
-             VALUES (?, ?, ?, ?, ?, ?, ?)"""
-    db.execute(sql, [subject, topic, year, filename, content_type, data,
-                     user_id])
+    sql = """INSERT INTO exams (topic, filename, content_type, file, user_id)
+             VALUES (?, ?, ?, ?, ?)"""
+    db.execute(sql, [topic, filename, content_type, data, user_id])
+    exam_id = db.last_insert_id()
+    _add_classes(exam_id, classes)
+    return exam_id
 
 
 def count_exams(subjects=None, query=None):
     """Return the number of exams matching the filters."""
     where, params = _filters(subjects, query)
-    sql = f"""SELECT COUNT(*) AS count
-              FROM exams AS E
-              JOIN users AS U ON E.user_id = U.id{where}"""
+    sql = f"SELECT COUNT(*) AS count {_FROM}{where}"
     return db.query(sql, params)[0]["count"]
 
 
 def get_exams(subjects=None, query=None, page=1, page_size=20):
     """Return one page of exams matching the filters."""
     where, params = _filters(subjects, query)
-    sql = f"""SELECT E.id,
-                     E.subject,
-                     E.topic,
-                     E.year,
-                     E.user_id,
-                     U.username
-              FROM exams AS E
-              JOIN users AS U ON E.user_id = U.id{where}
-              ORDER BY E.subject, E.topic, E.id
+    sql = f"""SELECT {_COLUMNS}
+              {_FROM}{where}
+              ORDER BY S.value, E.topic, E.id
               LIMIT ? OFFSET ?"""
     params.extend([page_size, (page - 1) * page_size])
     return db.query(sql, params)
@@ -66,25 +102,19 @@ def get_exams(subjects=None, query=None, page=1, page_size=20):
 
 def get_exam(exam_id):
     """Return an exam without its file, or None if it does not exist."""
-    sql = """SELECT E.id,
-                    E.subject,
-                    E.topic,
-                    E.year,
-                    E.filename,
-                    E.user_id,
-                    U.username
-             FROM exams AS E
-             JOIN users AS U ON E.user_id = U.id
-             WHERE E.id = ?"""
+    sql = f"""SELECT {_COLUMNS},
+                     E.filename
+              {_FROM}
+              WHERE E.id = ?"""
     result = db.query(sql, [exam_id])
     return result[0] if result else None
 
 
-def update_exam(exam_id, subject, topic, year):
-    """Update the text fields of an exam."""
-    sql = """UPDATE exams SET subject = ?, topic = ?, year = ?
-             WHERE id = ?"""
-    db.execute(sql, [subject, topic, year, exam_id])
+def update_exam(exam_id, topic, classes):
+    """Update the topic and replace the classes of an exam."""
+    db.execute("UPDATE exams SET topic = ? WHERE id = ?", [topic, exam_id])
+    db.execute("DELETE FROM exam_classes WHERE exam_id = ?", [exam_id])
+    _add_classes(exam_id, classes)
 
 
 def update_file(exam_id, filename, content_type, data):
@@ -102,7 +132,8 @@ def get_file(exam_id):
 
 
 def remove_exam(exam_id):
-    """Remove an exam together with its comments and favorites."""
+    """Remove an exam together with its classes, comments and favorites."""
+    db.execute("DELETE FROM exam_classes WHERE exam_id = ?", [exam_id])
     db.execute("DELETE FROM comments WHERE exam_id = ?", [exam_id])
     db.execute("DELETE FROM favorites WHERE exam_id = ?", [exam_id])
     db.execute("DELETE FROM exams WHERE id = ?", [exam_id])

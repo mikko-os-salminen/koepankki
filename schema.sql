@@ -6,9 +6,7 @@ CREATE TABLE users (
 
 CREATE TABLE exams (
     id INTEGER PRIMARY KEY,
-    subject TEXT,
     topic TEXT,
-    year INTEGER,
     filename TEXT,
     content_type TEXT,
     file BLOB,
@@ -28,4 +26,17 @@ CREATE TABLE favorites (
     user_id INTEGER REFERENCES users,
     exam_id INTEGER REFERENCES exams,
     PRIMARY KEY (user_id, exam_id)
+);
+
+CREATE TABLE classes (
+    id INTEGER PRIMARY KEY,
+    title TEXT,
+    value TEXT
+);
+
+CREATE TABLE exam_classes (
+    id INTEGER PRIMARY KEY,
+    exam_id INTEGER REFERENCES exams,
+    title TEXT,
+    value TEXT
 );

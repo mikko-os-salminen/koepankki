@@ -1,0 +1,30 @@
+{# Form field for one class. Classes in multi_classes are checkboxes
+   (several can be chosen), the others are a dropdown (one choice). #}
+{% macro class_field(title, values, selected, errors, multi_classes) %}
+<p>
+  {{ title }}:
+  {% if title in multi_classes %}(voit valita useamman){% endif %}
+  <br />
+  {% if title in multi_classes %}
+    {% for value in values %}
+    {% set entry = title ~ ":" ~ value %}
+    <label>
+      <input type="checkbox" name="classes" value="{{ entry }}"
+             {% if entry in selected %}checked{% endif %} />
+      {{ value }}
+    </label>
+    {% endfor %}
+  {% else %}
+  <select name="classes">
+    <option value="">Valitse {{ title|lower }}</option>
+    {% for value in values %}
+    {% set entry = title ~ ":" ~ value %}
+    <option value="{{ entry }}" {% if entry in selected %}selected{% endif %}>
+      {{ value }}
+    </option>
+    {% endfor %}
+  </select>
+  {% endif %}
+  {% if errors[title] %}<br /><strong>{{ errors[title] }}</strong>{% endif %}
+</p>
+{% endmacro %}

@@ -60,6 +60,7 @@
         <th>Aine</th>
         <th>Aihe</th>
         <th>Vuosi</th>
+        <th>Vuosiluokka</th>
       </tr>
     </thead>
     <tbody>
@@ -69,10 +70,11 @@
         <td>{{ exam.subject }}</td>
         <td><a href="/exam/{{ exam.id }}">{{ exam.topic }}</a></td>
         <td>{{ exam.year }}</td>
+        <td>{{ exam.grades or "" }}</td>
       </tr>
       {% else %}
       <tr>
-        <td colspan="4">Ei tuloksia.</td>
+        <td colspan="5">Ei tuloksia.</td>
       </tr>
       {% endfor %}
     </tbody>

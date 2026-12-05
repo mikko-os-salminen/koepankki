@@ -38,8 +38,19 @@ def get_user(user_id):
 
 def user_exams(user_id):
     """Return the exams added by the user."""
-    sql = """SELECT id, subject, topic, year
-             FROM exams
-             WHERE user_id = ?
-             ORDER BY subject, topic"""
+    sql = """SELECT E.id,
+                    S.value AS subject,
+                    E.topic,
+                    Y.value AS year,
+                    (SELECT GROUP_CONCAT(G.value, ', ')
+                     FROM exam_classes AS G
+                     WHERE G.exam_id = E.id
+                       AND G.title = 'Vuosiluokka') AS grades
+             FROM exams AS E
+             LEFT JOIN exam_classes AS S
+                    ON S.exam_id = E.id AND S.title = 'Aine'
+             LEFT JOIN exam_classes AS Y
+                    ON Y.exam_id = E.id AND Y.title = 'Vuosi'
+             WHERE E.user_id = ?
+             ORDER BY S.value, E.topic"""
     return db.query(sql, [user_id])

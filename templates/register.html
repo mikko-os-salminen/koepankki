@@ -2,29 +2,37 @@
 <html>
 
 <head>
-  <title>Rekisteröinti</title>
+  <title>Luo tunnus</title>
 </head>
 
 <body>
-  <form action="/create_user" method="post">
+  <h2>Luo tunnus</h2>
+
+  <form action="/create_user" method="post" novalidate>
     <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
     <p>
       Tunnus: <br />
-      <input type="text" name="username" minlength="5" maxlength="20" required />
+      <input type="text" name="username" value="{{ username }}" maxlength="20" />
+      {% if errors.username %}<br /><strong>{{ errors.username }}</strong>{% endif %}
     </p>
     <p>
       Salasana: <br />
-      <input type="password" name="password1" minlength="8" maxlength="20" required />
+      <input type="password" name="password1" maxlength="20" />
+      {% if errors.password1 %}<br /><strong>{{ errors.password1 }}</strong>{% endif %}
     </p>
     <p>
-      Salasana uudestaan: <br />
-      <input type="password" name="password2" minlength="8" maxlength="20" required />
+      Salasana uudelleen: <br />
+      <input type="password" name="password2" maxlength="20" />
+      {% if errors.password2 %}<br /><strong>{{ errors.password2 }}</strong>{% endif %}
     </p>
     <input type="submit" value="Luo tunnus" />
   </form>
   <p>
-    <a href="/">Palaa etusivulle</a>
+  Onko sinulla jo tunnus? <a href="/login">Kirjaudu sisään</a>
+  </p>
   <p>
+    <a href="/">Palaa etusivulle</a>
+  </p>
 </body>
 
 </html>

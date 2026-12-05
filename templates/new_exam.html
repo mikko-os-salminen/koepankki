@@ -6,37 +6,35 @@
 </head>
 
 <body>
-  {% if error %}
-  <p>{{ error }}</p>
-  {% endif %}
+  {% from "class_field.html" import class_field %}
   <h2>Lisää uusi koe:</h2>
-  <form action="/create_exam" method="post" enctype="multipart/form-data">
+  {% if errors %}
+  <p>Korjaa merkityt kentät.</p>
+  {% endif %}
+
+  <form action="/create_exam" method="post" enctype="multipart/form-data"
+        novalidate>
     <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
-    <p>
-      Aine: <br />
-      <select name="subject" required>
-        <option value="" disabled selected>Valitse aine</option>
-        <option value="Fysiikka">Fysiikka</option>
-        <option value="Kemia">Kemia</option>
-        <option value="Matematiikka">Matematiikka</option>
-      </select>
-    </p>
+
+    {% if "Aine" in all_classes %}
+    {{ class_field("Aine", all_classes["Aine"], selected_classes, errors,
+                   multi_classes) }}
+    {% endif %}
+
     <p>
       Aihe: <br />
-      <input type="text" name="topic" minlength="3" maxlength="20" required />
+      <input type="text" name="topic" value="{{ topic }}" maxlength="20" />
+      {% if errors.topic %}<br /><strong>{{ errors.topic }}</strong>{% endif %}
     </p>
+
+    {% for title, values in all_classes.items() if title != "Aine" %}
+    {{ class_field(title, values, selected_classes, errors, multi_classes) }}
+    {% endfor %}
+
     <p>
-      Vuosi: <br />
-      <select name="year" required>
-        <option value="" disabled selected>Valitse vuosi</option>
-        <option value="2026">2026</option>
-        <option value="2025">2025</option>
-        <option value="2024">2024</option>
-      </select>  
-    </p>
-    <p>
-    Koe (PDF): <br />
-    <input type="file" name="file" accept=".pdf" required />
+      Koe (PDF): <br />
+      <input type="file" name="file" accept=".pdf" />
+      {% if errors.file %}<br /><strong>{{ errors.file }}</strong>{% endif %}
     </p>
     <input type="submit" value="Tallenna koe" />
   </form>

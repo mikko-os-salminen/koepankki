@@ -1,21 +1,16 @@
-<!DOCTYPE html>
-<html>
+{% extends "layout.html" %}
 
-<head>
-  <title>Kokeen poistaminen</title>
-</head>
+{% block title %}Kokeen poistaminen{% endblock %}
 
-<body>
-  <h2>Poista koe</h2>
-  <p>
-    Koe: {{ exam.subject }}, {{ exam.topic }}, {{ exam.year }}
-  </p>
-  <p>Haluatko varmasti poistaa kokeen?</p>
-  <form action="/remove_exam/{{ exam.id }}" method="post">
-    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
-    <input type="submit" name="remove" value="Poista koe" />
-    <input type="submit" name="back" value="Palaa takaisin" />
-  </form>
-</body>
-
-</html>
+{% block content %}
+<h1>Poista koe</h1>
+<p>
+  Koe: {{ exam.subject }}, {{ exam.topic }}, {{ exam.year }}
+</p>
+<p>Haluatko varmasti poistaa kokeen?</p>
+<form action="/remove_exam/{{ exam.id }}" method="post">
+  <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
+  <input type="submit" name="remove" value="Poista koe" />
+  <input type="submit" name="back" value="Palaa takaisin" />
+</form>
+{% endblock %}

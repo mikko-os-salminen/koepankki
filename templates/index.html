@@ -1,100 +1,75 @@
-<!DOCTYPE html>
-<html>
+{% extends "layout.html" %}
 
-<head>
-  <title>Koekirjasto</title>
-  <style>
-  table { border-collapse: collapse; }
-  th, td { padding: 4px 16px; text-align: left; }
-  th { border-bottom: 1px solid #888; }
-  </style>
-</head>
+{% block title %}Kokeet{% endblock %}
 
-<body>
-  <h1>Tervetuloa koekirjastoon!</h1>
-  {% if session.username %}
-  <p>
-    Olet kirjautunut nimellä {{ session.username }}
-    <a href="/user/{{ session.user_id }}">Oma sivu</a>
-  </p>
+{% block content %}
+<h1>Tervetuloa koekirjastoon!</h1>
 
+{% if session.user_id %}
+<form action="/" method="get">
   <p>
-    <a href="/logout">Kirjaudu ulos</a>
+    <input type="text" name="query" value="{{ query }}" size="35"
+           placeholder="Hae tekijällä, aiheella tai vuodella" />
+    <input type="submit" value="Hae" />
+    <a href="/">Tyhjennä</a>
   </p>
+  <p>
+    {% for subject in subjects %}
+    <label>
+      <input type="checkbox" name="subject" value="{{ subject }}"
+             {% if subject in selected %}checked{% endif %} />
+      {{ subject }}
+    </label>
+    {% endfor %}
+  </p>
+</form>
 
-  <p>
-    <a href="/new_exam">Lisää uusi koe</a>
-  </p>
-  {% else %}
-  <p>
-    <a href="/login">Kirjaudu sisään</a>
-    <a href="/register">Luo tunnus</a>
-  </p>
+<h2>Lista kokeista</h2>
+<p>Kokeita yhteensä {{ exam_count }}</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Tekijä</th>
+      <th>Aine</th>
+      <th>Aihe</th>
+      <th>Vuosi</th>
+      <th>Vuosiluokka</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for exam in exams %}
+    <tr>
+      <td><a href="/user/{{ exam.user_id }}">{{ exam.username }}</a></td>
+      <td>{{ exam.subject }}</td>
+      <td><a href="/exam/{{ exam.id }}">{{ exam.topic }}</a></td>
+      <td>{{ exam.year }}</td>
+      <td>{{ exam.grades or "" }}</td>
+    </tr>
+    {% else %}
+    <tr>
+      <td colspan="5">Ei tuloksia.</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% if page_count > 1 %}
+<p>
+  {% if page > 1 %}
+  <a href="{{ url_for('index', page=page - 1, query=query or None, subject=selected) }}">« Edellinen</a>
   {% endif %}
-
-  {% if session.user_id %}
-  <form action="/" method="get">
-    <p>
-      <input type="text" name="query" value="{{ query }}" size="35"
-             placeholder="Hae tekijällä, aiheella tai vuodella" />
-      <input type="submit" value="Hae" />
-      <a href="/">Tyhjennä</a>
-    </p>
-    <p>
-      {% for subject in subjects %}
-      <label>
-        <input type="checkbox" name="subject" value="{{ subject }}"
-               {% if subject in selected %}checked{% endif %} />
-        {{ subject }}
-      </label>
-      {% endfor %}
-    </p>
-  </form>
-
-  <h2>Lista kokeista:</h2>
-  <p>Kokeita yhteensä {{ exam_count }}</p>
-
-  <table>
-    <thead>
-      <tr>
-        <th>Tekijä</th>
-        <th>Aine</th>
-        <th>Aihe</th>
-        <th>Vuosi</th>
-        <th>Vuosiluokka</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for exam in exams %}
-      <tr>
-        <td><a href="/user/{{ exam.user_id }}">{{ exam.username }}</a></td>
-        <td>{{ exam.subject }}</td>
-        <td><a href="/exam/{{ exam.id }}">{{ exam.topic }}</a></td>
-        <td>{{ exam.year }}</td>
-        <td>{{ exam.grades or "" }}</td>
-      </tr>
-      {% else %}
-      <tr>
-        <td colspan="5">Ei tuloksia.</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-
-  {% if page_count > 1 %}
-  <p>
-    {% if page > 1 %}
-    <a href="{{ url_for('index', page=page - 1, query=query or None, subject=selected) }}">« Edellinen</a>
-    {% endif %}
-    Sivu {{ page }} / {{ page_count }}
-    {% if page < page_count %}
-    <a href="{{ url_for('index', page=page + 1, query=query or None, subject=selected) }}">Seuraava »</a>
-    {% endif %}
-  </p>
+  Sivu {{ page }} / {{ page_count }}
+  {% if page < page_count %}
+  <a href="{{ url_for('index', page=page + 1, query=query or None, subject=selected) }}">Seuraava »</a>
   {% endif %}
-  {% else %}
-  <p>Kirjaudu sisään nähdäksesi kokeet.</p>
-  {% endif %}
-</body>
+</p>
+{% endif %}
 
-</html>
+{% else %}
+<p>
+  <a href="/login">Kirjaudu sisään</a> nähdäksesi kokeet.
+  Jos sinulla ei ole vielä tunnusta, voit <a href="/register">luoda sen</a>.
+</p>
+{% endif %}
+{% endblock %}

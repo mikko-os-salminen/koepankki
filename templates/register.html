@@ -1,38 +1,30 @@
-<!DOCTYPE html>
-<html>
+{% extends "layout.html" %}
 
-<head>
-  <title>Luo tunnus</title>
-</head>
+{% block title %}Luo tunnus{% endblock %}
 
-<body>
-  <h2>Luo tunnus</h2>
+{% block content %}
+<h1>Luo tunnus</h1>
 
-  <form action="/create_user" method="post" novalidate>
-    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
-    <p>
-      Tunnus: <br />
-      <input type="text" name="username" value="{{ username }}" maxlength="20" />
-      {% if errors.username %}<br /><strong>{{ errors.username }}</strong>{% endif %}
-    </p>
-    <p>
-      Salasana: <br />
-      <input type="password" name="password1" maxlength="20" />
-      {% if errors.password1 %}<br /><strong>{{ errors.password1 }}</strong>{% endif %}
-    </p>
-    <p>
-      Salasana uudelleen: <br />
-      <input type="password" name="password2" maxlength="20" />
-      {% if errors.password2 %}<br /><strong>{{ errors.password2 }}</strong>{% endif %}
-    </p>
-    <input type="submit" value="Luo tunnus" />
-  </form>
+<form action="/create_user" method="post" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
   <p>
+    Tunnus: <br />
+    <input type="text" name="username" value="{{ username }}" maxlength="20" />
+    {% if errors.username %}<br /><strong>{{ errors.username }}</strong>{% endif %}
+  </p>
+  <p>
+    Salasana: <br />
+    <input type="password" name="password1" maxlength="20" />
+    {% if errors.password1 %}<br /><strong>{{ errors.password1 }}</strong>{% endif %}
+  </p>
+  <p>
+    Salasana uudelleen: <br />
+    <input type="password" name="password2" maxlength="20" />
+    {% if errors.password2 %}<br /><strong>{{ errors.password2 }}</strong>{% endif %}
+  </p>
+  <input type="submit" value="Luo tunnus" />
+</form>
+<p>
   Onko sinulla jo tunnus? <a href="/login">Kirjaudu sisään</a>
-  </p>
-  <p>
-    <a href="/">Palaa etusivulle</a>
-  </p>
-</body>
-
-</html>
+</p>
+{% endblock %}

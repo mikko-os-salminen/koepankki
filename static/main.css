@@ -1,0 +1,14 @@
+/* Styles for the exam library. Moved here from index.html. */
+
+table {
+  border-collapse: collapse;
+}
+
+th, td {
+  padding: 4px 16px;
+  text-align: left;
+}
+
+th {
+  border-bottom: 1px solid #888;
+}

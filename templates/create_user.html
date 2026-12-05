@@ -1,18 +1,10 @@
-<!DOCTYPE html>
-<html lang="fi">
+{% extends "layout.html" %}
 
-<head>
-  <title>Tunnus luotu</title>
-</head>
+{% block title %}Tunnus luotu{% endblock %}
 
-<body>
-  <h2>Tunnus luotu</h2>
-  <p>
-    Voit nyt <a href="/login">kirjautua sisään</a>.
-  </p>
-  <p>
-    <a href="/">Palaa etusivulle</a>
-  </p>
-</body>
-
-</html>
+{% block content %}
+<h1>Tunnus luotu</h1>
+<p>
+  Voit nyt <a href="/login">kirjautua sisään</a>.
+</p>
+{% endblock %}

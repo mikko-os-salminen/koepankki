@@ -1,62 +1,53 @@
-<!DOCTYPE html>
-<html lang="fi">
+{% extends "layout.html" %}
 
-<head>
-  <title>Käyttäjä {{ user.username }}</title>
-</head>
+{% block title %}Käyttäjä {{ user.username }}{% endblock %}
 
-<body>
-  <h1>Käyttäjä {{ user.username }}</h1>
+{% block content %}
+<h1>Käyttäjä {{ user.username }}</h1>
 
-  <h2>Kokeet</h2>
-  <p>
-    Kokeita yhteensä {{ exams | count }}
-  </p>
-  <ul>
-    {% for exam in exams %}
-    <li>
-      <a href="/exam/{{ exam.id }}">
-        {{ exam.subject }}: {{ exam.topic }}, {{ exam.year }}
-        {% if exam.grades %}(vuosiluokka {{ exam.grades }}){% endif %}
-      </a>
-    </li>
+<h2>Kokeet</h2>
+<p>
+  Kokeita yhteensä {{ exams | count }}
+</p>
+<ul>
+  {% for exam in exams %}
+  <li>
+    <a href="/exam/{{ exam.id }}">
+      {{ exam.subject }}: {{ exam.topic }}, {{ exam.year }}
+      {% if exam.grades %}(vuosiluokka {{ exam.grades }}){% endif %}
+    </a>
+  </li>
+  {% else %}
+  <li>Ei kokeita.</li>
+  {% endfor %}
+</ul>
+
+{% if session.user_id == user.id %}
+<h2>Suosikkikokeet</h2>
+<p>
+  Suosikiksi lisättyjä kokeita yhteensä {{ favorite_exams | count }}
+</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Tekijä</th><th>Aine</th><th>Aihe</th><th>Vuosi</th>
+      <th>Vuosiluokka</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for exam in favorite_exams %}
+    <tr>
+      <td><a href="/user/{{ exam.user_id }}">{{ exam.username }}</a></td>
+      <td>{{ exam.subject }}</td>
+      <td><a href="/exam/{{ exam.id }}">{{ exam.topic }}</a></td>
+      <td>{{ exam.year }}</td>
+      <td>{{ exam.grades or "" }}</td>
+    </tr>
     {% else %}
-    <li>Ei kokeita.</li>
+    <tr><td colspan="5">Ei suosikkeja.</td></tr>
     {% endfor %}
-  </ul>
-
-  {% if session.user_id == user.id %}
-  <h2>Suosikkikokeet</h2>
-  <p>
-    Suosikiksi lisättyjä kokeita yhteensä {{ favorite_exams | count }}
-  </p>
-
-  <table>
-    <thead>
-      <tr>
-        <th>Tekijä</th><th>Aine</th><th>Aihe</th><th>Vuosi</th>
-        <th>Vuosiluokka</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for exam in favorite_exams %}
-      <tr>
-        <td><a href="/user/{{ exam.user_id }}">{{ exam.username }}</a></td>
-        <td>{{ exam.subject }}</td>
-        <td><a href="/exam/{{ exam.id }}">{{ exam.topic }}</a></td>
-        <td>{{ exam.year }}</td>
-        <td>{{ exam.grades or "" }}</td>
-      </tr>
-      {% else %}
-      <tr><td colspan="5">Ei suosikkeja.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  {% endif %}
-
-  <p>
-    <a href="/">Palaa etusivulle</a>
-  </p>
-</body>
-
-</html>
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

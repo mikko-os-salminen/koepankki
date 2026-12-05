@@ -1,95 +1,81 @@
-<!DOCTYPE html>
-<html>
+{% extends "layout.html" %}
 
-<head>
-  <title>{{ exam.topic }}</title>
-</head>
+{% block title %}{{ exam.topic }}{% endblock %}
 
-<body>
-  {% if session.user_id == exam.user_id %}
-  <p>
-    <a href="/edit_exam/{{ exam.id }}">Muokkaa</a>
-    <a href="/remove_exam/{{ exam.id }}">Poista</a>
-  </p>
-  {% endif %}
+{% block content %}
+<h1>{{ exam.subject }}: {{ exam.topic }}</h1>
 
-  <h2>Kokeen tiedot:</h2>
-  <p>
-    Kokeen pitäjä: <a href="/user/{{ exam.user_id }}">{{ exam.username }}</a>
-  </p>
-  <p>
-    Aine: {{ exam.subject }}
-  </p>
-  <p>
-    Aihe: {{ exam.topic }}
-  </p>
-  {% for group in classes|groupby("title") if group.grouper != "Aine" %}
-  <p>
-    {{ group.grouper }}: {{ group.list|map(attribute="value")|join(", ") }}
-  </p>
-  {% endfor %}
-  {% if exam.filename %}
-  <p><a href="/file/{{ exam.id }}">{{ exam.filename }}</a></p>
-  {% endif %}
+{% if session.user_id == exam.user_id %}
+<p>
+  <a href="/edit_exam/{{ exam.id }}">Muokkaa</a>
+  <a href="/remove_exam/{{ exam.id }}">Poista</a>
+</p>
+{% endif %}
 
-  {% if session.user_id %}
-    {% if is_favorite %}
-    <form action="/unfavorite/{{ exam.id }}" method="post">
-      <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
-      <input type="submit" value="Poista suosikeista" />
-    </form>
+<p>
+  Kokeen pitäjä: <a href="/user/{{ exam.user_id }}">{{ exam.username }}</a>
+</p>
+<p>
+  Aine: {{ exam.subject }}
+</p>
+<p>
+  Aihe: {{ exam.topic }}
+</p>
+{% for group in classes|groupby("title") if group.grouper != "Aine" %}
+<p>
+  {{ group.grouper }}: {{ group.list|map(attribute="value")|join(", ") }}
+</p>
+{% endfor %}
+{% if exam.filename %}
+<p><a href="/file/{{ exam.id }}">{{ exam.filename }}</a></p>
+{% endif %}
+
+{% if is_favorite %}
+<form action="/unfavorite/{{ exam.id }}" method="post">
+  <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
+  <input type="submit" value="Poista suosikeista" />
+</form>
+{% else %}
+<form action="/favorite/{{ exam.id }}" method="post">
+  <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
+  <input type="submit" value="Merkitse suosikiksi" />
+</form>
+{% endif %}
+
+<h2>Kommentit</h2>
+
+{% for comment in comments %}
+<p>
+  <strong>{{ comment.username }}</strong> ({{ comment.sent_at }})
+  {% if comment.user_id == session.user_id %}
+    {% if comment.visible_to_author %}
+      – näkyy kokeen tekijälle
     {% else %}
-    <form action="/favorite/{{ exam.id }}" method="post">
-      <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
-      <input type="submit" value="Merkitse suosikiksi" />
-    </form>
+      – näkyy vain sinulle
     {% endif %}
   {% endif %}
+  <br />
+  {{ comment.content }}
+</p>
+{% else %}
+<p>Ei kommentteja.</p>
+{% endfor %}
 
-  <h3>Kommentit</h3>
-
-  {% for comment in comments %}
+<form action="/add_comment" method="post" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
+  <input type="hidden" name="exam_id" value="{{ exam.id }}" />
   <p>
-    <strong>{{ comment.username }}</strong> ({{ comment.sent_at }})
-    {% if comment.user_id == session.user_id %}
-      {% if comment.visible_to_author %}
-        – näkyy kokeen tekijälle
-      {% else %}
-        – näkyy vain sinulle
-      {% endif %}
-    {% endif %}
-    <br />
-    {{ comment.content }}
+    Kommentti: <br />
+    <textarea name="content" rows="4" cols="50" maxlength="500">{{ content }}</textarea>
+    {% if error %}<br /><strong>{{ error }}</strong>{% endif %}
   </p>
-  {% else %}
-  <p>Ei kommentteja.</p>
-  {% endfor %}
-
-  {% if session.user_id %}
-  <form action="/add_comment" method="post" novalidate>
-    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
-    <input type="hidden" name="exam_id" value="{{ exam.id }}" />
-    <p>
-      Kommentti: <br />
-      <textarea name="content" rows="4" cols="50" maxlength="500">{{ content }}</textarea>
-      {% if error %}<br /><strong>{{ error }}</strong>{% endif %}
-    </p>
-    <p>
-      <label>
-        <input type="checkbox" name="visible_to_author"
-               {% if visible_to_author %}checked{% endif %} />
-        Näytä kommentti myös kokeen tekijälle
-      </label>
-    </p>
-    <input type="submit" value="Lähetä kommentti" />
-  </form>
-  {% else %}
-  <p><a href="/login">Kirjaudu sisään</a> kommentoidaksesi.</p>
-  {% endif %}
-
   <p>
-    <a href="/">Palaa etusivulle</a>
+    <label>
+      <input type="checkbox" name="visible_to_author"
+             {% if visible_to_author %}checked{% endif %} />
+      Näytä kommentti myös kokeen tekijälle
+    </label>
   </p>
-</body>
-
-</html>
+  <input type="submit" value="Lähetä kommentti" />
+</form>
+{% endblock %}

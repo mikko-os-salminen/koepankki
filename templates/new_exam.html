@@ -1,46 +1,38 @@
-<!DOCTYPE html>
-<html>
+{% extends "layout.html" %}
+{% from "class_field.html" import class_field %}
 
-<head>
-  <title>Uusi koe</title>
-</head>
+{% block title %}Uusi koe{% endblock %}
 
-<body>
-  {% from "class_field.html" import class_field %}
-  <h2>Lisää uusi koe:</h2>
-  {% if errors %}
-  <p>Korjaa merkityt kentät.</p>
+{% block content %}
+<h1>Lisää uusi koe</h1>
+{% if errors %}
+<p>Korjaa merkityt kentät.</p>
+{% endif %}
+
+<form action="/create_exam" method="post" enctype="multipart/form-data"
+      novalidate>
+  <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
+
+  {% if "Aine" in all_classes %}
+  {{ class_field("Aine", all_classes["Aine"], selected_classes, errors,
+                 multi_classes) }}
   {% endif %}
 
-  <form action="/create_exam" method="post" enctype="multipart/form-data"
-        novalidate>
-    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
-
-    {% if "Aine" in all_classes %}
-    {{ class_field("Aine", all_classes["Aine"], selected_classes, errors,
-                   multi_classes) }}
-    {% endif %}
-
-    <p>
-      Aihe: <br />
-      <input type="text" name="topic" value="{{ topic }}" maxlength="20" />
-      {% if errors.topic %}<br /><strong>{{ errors.topic }}</strong>{% endif %}
-    </p>
-
-    {% for title, values in all_classes.items() if title != "Aine" %}
-    {{ class_field(title, values, selected_classes, errors, multi_classes) }}
-    {% endfor %}
-
-    <p>
-      Koe (PDF): <br />
-      <input type="file" name="file" accept=".pdf" />
-      {% if errors.file %}<br /><strong>{{ errors.file }}</strong>{% endif %}
-    </p>
-    <input type="submit" value="Tallenna koe" />
-  </form>
   <p>
-    <a href="/">Palaa etusivulle</a>
+    Aihe: <br />
+    <input type="text" name="topic" value="{{ topic }}" maxlength="20" />
+    {% if errors.topic %}<br /><strong>{{ errors.topic }}</strong>{% endif %}
   </p>
-</body>
 
-</html>
+  {% for title, values in all_classes.items() if title != "Aine" %}
+  {{ class_field(title, values, selected_classes, errors, multi_classes) }}
+  {% endfor %}
+
+  <p>
+    Koe (PDF): <br />
+    <input type="file" name="file" accept=".pdf" />
+    {% if errors.file %}<br /><strong>{{ errors.file }}</strong>{% endif %}
+  </p>
+  <input type="submit" value="Tallenna koe" />
+</form>
+{% endblock %}

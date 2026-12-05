@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fi">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}{% endblock %} – Koekirjasto</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='main.css') }}" />
+</head>
+
+<body>
+  <header class="site-header">
+    <a class="site-name" href="/">Koekirjasto</a>
+    <nav>
+      <ul>
+        {% if session.user_id %}
+        <li><a href="/">Kokeet</a></li>
+        <li><a href="/new_exam">Lisää koe</a></li>
+        <li><a href="/user/{{ session.user_id }}">Oma sivu</a></li>
+        <li><a href="/logout">Kirjaudu ulos</a></li>
+        {% else %}
+        <li><a href="/login">Kirjaudu sisään</a></li>
+        <li><a href="/register">Luo tunnus</a></li>
+        {% endif %}
+      </ul>
+    </nav>
+    {% if session.username %}
+    <p class="logged-in">Kirjautuneena: {{ session.username }}</p>
+    {% endif %}
+  </header>
+
+  <main>
+    {% with messages = get_flashed_messages() %}
+    {% for message in messages %}
+    <p class="message">{{ message }}</p>
+    {% endfor %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+</body>
+
+</html>

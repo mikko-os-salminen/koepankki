@@ -1,48 +1,43 @@
-<!DOCTYPE html>
-<html>
+{% extends "layout.html" %}
+{% from "class_field.html" import class_field %}
 
-<head>
-  <title>Kokeen muokkaus</title>
-</head>
+{% block title %}Kokeen muokkaus{% endblock %}
 
-<body>
-  {% from "class_field.html" import class_field %}
-  <h2>Muokkaa koetta:</h2>
-  {% if errors %}
-  <p>Korjaa merkityt kentät.</p>
+{% block content %}
+<h1>Muokkaa koetta</h1>
+{% if errors %}
+<p>Korjaa merkityt kentät.</p>
+{% endif %}
+
+<form action="/update_exam" method="post" enctype="multipart/form-data"
+      novalidate>
+  <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
+  <input type="hidden" name="exam_id" value="{{ exam.id }}" />
+
+  {% if "Aine" in all_classes %}
+  {{ class_field("Aine", all_classes["Aine"], selected_classes, errors,
+                 multi_classes) }}
   {% endif %}
 
-  <form action="/update_exam" method="post" enctype="multipart/form-data"
-        novalidate>
-    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
-    <input type="hidden" name="exam_id" value="{{ exam.id }}" />
-
-    {% if "Aine" in all_classes %}
-    {{ class_field("Aine", all_classes["Aine"], selected_classes, errors,
-                   multi_classes) }}
-    {% endif %}
-
-    <p>
-      Aihe: <br />
-      <input type="text" name="topic" value="{{ exam.topic }}" maxlength="20" />
-      {% if errors.topic %}<br /><strong>{{ errors.topic }}</strong>{% endif %}
-    </p>
-
-    {% for title, values in all_classes.items() if title != "Aine" %}
-    {{ class_field(title, values, selected_classes, errors, multi_classes) }}
-    {% endfor %}
-
-    <p>
-      Nykyinen koe: {{ exam.filename }} <br />
-      Vaihda tiedosto (valinnainen): <br />
-      <input type="file" name="file" accept=".pdf" />
-      {% if errors.file %}<br /><strong>{{ errors.file }}</strong>{% endif %}
-    </p>
-    <input type="submit" value="Päivitä koetta" />
-  </form>
   <p>
-    <a href="/">Palaa etusivulle</a>
+    Aihe: <br />
+    <input type="text" name="topic" value="{{ exam.topic }}" maxlength="20" />
+    {% if errors.topic %}<br /><strong>{{ errors.topic }}</strong>{% endif %}
   </p>
-</body>
 
-</html>
+  {% for title, values in all_classes.items() if title != "Aine" %}
+  {{ class_field(title, values, selected_classes, errors, multi_classes) }}
+  {% endfor %}
+
+  <p>
+    Nykyinen koe: {{ exam.filename }} <br />
+    Vaihda tiedosto (valinnainen): <br />
+    <input type="file" name="file" accept=".pdf" />
+    {% if errors.file %}<br /><strong>{{ errors.file }}</strong>{% endif %}
+  </p>
+  <input type="submit" value="Päivitä koetta" />
+</form>
+<p>
+  <a href="/exam/{{ exam.id }}">Peruuta</a>
+</p>
+{% endblock %}

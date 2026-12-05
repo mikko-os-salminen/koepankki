@@ -1,43 +1,30 @@
-<!DOCTYPE html>
-<html>
+{% extends "layout.html" %}
 
-<head>
-  <title>Kirjautuminen</title>
-</head>
+{% block title %}Kirjautuminen{% endblock %}
 
-<body>
-  {% if session.username %}
+{% block content %}
+{% if session.username %}
+<h1>Olet jo kirjautunut</h1>
+<p>
+  Olet kirjautunut nimellä {{ session.username }}.
+</p>
+{% else %}
+<h1>Kirjaudu sisään</h1>
+<form action="/login" method="post" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
   <p>
-    Olet kirjautunut nimellä {{ session.username }}
+    Tunnus: <br />
+    <input type="text" name="username" value="{{ username }}" />
   </p>
   <p>
-    <a href="/logout">Kirjaudu ulos</a>
+    Salasana: <br />
+    <input type="password" name="password" />
+    {% if error %}<br /><strong>{{ error }}</strong>{% endif %}
   </p>
-  <p>
-    <a href="/">Palaa etusivulle</a>
-  </p>
-  {% else %}
-  <h2>Kirjaudu sisään</h2>
-  <form action="/login" method="post" novalidate>
-    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
-    <p>
-      Tunnus: <br />
-      <input type="text" name="username" value="{{ username }}" />
-    </p>
-    <p>
-      Salasana: <br />
-      <input type="password" name="password" />
-      {% if error %}<br /><strong>{{ error }}</strong>{% endif %}
-    </p>
-    <input type="submit" value="Kirjaudu" />
-  </form>
-  <p>
-    <a href="/register">Luo tunnus</a>
-  </p>
-  <p>
-    <a href="/">Palaa etusivulle</a>
-  </p>
-  {% endif %}
-</body>
-
-</html>
+  <input type="submit" value="Kirjaudu" />
+</form>
+<p>
+  Eikö sinulla ole tunnusta? <a href="/register">Luo tunnus</a>
+</p>
+{% endif %}
+{% endblock %}

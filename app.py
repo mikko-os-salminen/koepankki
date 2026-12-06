@@ -24,6 +24,7 @@ ALLOWED_TYPES = {".pdf": "application/pdf"}
 SUBJECT_CLASS = "Aine"
 MULTI_CLASSES = {"Vuosiluokka"}
 PAGE_SIZE = 20
+USER_PAGE_SIZE = 10
 DEFAULT_ERRORS = {
     400: "Pyyntö oli virheellinen.",
     403: "Sinulla ei ole oikeutta tähän toimintoon.",
@@ -219,7 +220,15 @@ def show_user(user_id):
     user = users.get_user(user_id)
     if not user:
         abort(404, description="Käyttäjää ei löytynyt.")
-    own_exams = users.user_exams(user_id)
+
+    exam_count = users.count_user_exams(user_id)
+    page_count = max(math.ceil(exam_count / USER_PAGE_SIZE), 1)
+    try:
+        page = int(request.args.get("page", 1))
+    except ValueError:
+        page = 1
+    page = min(max(page, 1), page_count)
+    own_exams = users.user_exams(user_id, page, USER_PAGE_SIZE)
 
     favorite_exams = []
     if session.get("user_id") == user_id:
@@ -229,6 +238,9 @@ def show_user(user_id):
         "show_user.html",
         user=user,
         exams=own_exams,
+        exam_count=exam_count,
+        page=page,
+        page_count=page_count,
         favorite_exams=favorite_exams,
     )
 

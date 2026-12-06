@@ -36,8 +36,14 @@ def get_user(user_id):
     return result[0] if result else None
 
 
-def user_exams(user_id):
-    """Return the exams added by the user."""
+def count_user_exams(user_id):
+    """Return the number of exams added by the user."""
+    sql = "SELECT COUNT(*) AS count FROM exams WHERE user_id = ?"
+    return db.query(sql, [user_id])[0]["count"]
+
+
+def user_exams(user_id, page=1, page_size=10):
+    """Return one page of the exams added by the user."""
     sql = """SELECT E.id,
                     S.value AS subject,
                     E.topic,
@@ -52,5 +58,6 @@ def user_exams(user_id):
              LEFT JOIN exam_classes AS Y
                     ON Y.exam_id = E.id AND Y.title = 'Vuosi'
              WHERE E.user_id = ?
-             ORDER BY S.value, E.topic"""
-    return db.query(sql, [user_id])
+             ORDER BY S.value, E.topic, E.id
+             LIMIT ? OFFSET ?"""
+    return db.query(sql, [user_id, page_size, (page - 1) * page_size])

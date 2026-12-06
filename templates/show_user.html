@@ -7,20 +7,40 @@
 
 <h2>Kokeet</h2>
 <p>
-  Kokeita yhteensä {{ exams | count }}
+  Kokeita yhteensä {{ exam_count }}
 </p>
-<ul>
-  {% for exam in exams %}
-  <li>
-    <a href="/exam/{{ exam.id }}">
-      {{ exam.subject }}: {{ exam.topic }}, {{ exam.year }}
-      {% if exam.grades %}(vuosiluokka {{ exam.grades }}){% endif %}
-    </a>
-  </li>
-  {% else %}
-  <li>Ei kokeita.</li>
-  {% endfor %}
-</ul>
+
+<table>
+  <thead>
+    <tr>
+      <th>Aine</th><th>Aihe</th><th>Vuosi</th><th>Vuosiluokka</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for exam in exams %}
+    <tr>
+      <td>{{ exam.subject }}</td>
+      <td><a href="/exam/{{ exam.id }}">{{ exam.topic }}</a></td>
+      <td>{{ exam.year }}</td>
+      <td>{{ exam.grades or "" }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="4">Ei kokeita.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% if page_count > 1 %}
+<p>
+  {% if page > 1 %}
+  <a href="{{ url_for('show_user', user_id=user.id, page=page - 1) }}">« Edellinen</a>
+  {% endif %}
+  Sivu {{ page }} / {{ page_count }}
+  {% if page < page_count %}
+  <a href="{{ url_for('show_user', user_id=user.id, page=page + 1) }}">Seuraava »</a>
+  {% endif %}
+</p>
+{% endif %}
 
 {% if session.user_id == user.id %}
 <h2>Suosikkikokeet</h2>

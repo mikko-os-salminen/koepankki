@@ -1,21 +1,26 @@
 {# Form field for one class. Classes in multi_classes are checkboxes
    (several can be chosen), the others are a dropdown (one choice). #}
 {% macro class_field(title, values, selected, errors, multi_classes) %}
-<p>
-  {{ title }}:
-  {% if title in multi_classes %}(voit valita useamman){% endif %}
-  <br />
-  {% if title in multi_classes %}
+{% set field_id = "class-" ~ title|lower %}
+{% if title in multi_classes %}
+<fieldset class="field{% if errors[title] %} has-error{% endif %}">
+  <legend>{{ title }} <span class="hint">(voit valita useamman)</span></legend>
+  <div class="checkbox-group">
     {% for value in values %}
     {% set entry = title ~ ":" ~ value %}
-    <label>
+    <label class="checkbox">
       <input type="checkbox" name="classes" value="{{ entry }}"
              {% if entry in selected %}checked{% endif %} />
       {{ value }}
     </label>
     {% endfor %}
-  {% else %}
-  <select name="classes">
+  </div>
+  {% if errors[title] %}<p class="error">{{ errors[title] }}</p>{% endif %}
+</fieldset>
+{% else %}
+<div class="field{% if errors[title] %} has-error{% endif %}">
+  <label for="{{ field_id }}">{{ title }}</label>
+  <select name="classes" id="{{ field_id }}">
     <option value="">Valitse {{ title|lower }}</option>
     {% for value in values %}
     {% set entry = title ~ ":" ~ value %}
@@ -24,7 +29,7 @@
     </option>
     {% endfor %}
   </select>
-  {% endif %}
-  {% if errors[title] %}<br /><strong>{{ errors[title] }}</strong>{% endif %}
-</p>
+  {% if errors[title] %}<p class="error">{{ errors[title] }}</p>{% endif %}
+</div>
+{% endif %}
 {% endmacro %}

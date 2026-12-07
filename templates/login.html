@@ -12,16 +12,20 @@
 <h1>Kirjaudu sisään</h1>
 <form action="/login" method="post" novalidate>
   <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
-  <p>
-    Tunnus: <br />
-    <input type="text" name="username" value="{{ username }}" />
-  </p>
-  <p>
-    Salasana: <br />
-    <input type="password" name="password" />
-    {% if error %}<br /><strong>{{ error }}</strong>{% endif %}
-  </p>
-  <input type="submit" value="Kirjaudu" />
+  <div class="field">
+    <label for="username">Tunnus</label>
+    <input type="text" name="username" id="username" value="{{ username }}"
+           autocomplete="username" />
+  </div>
+  <div class="field{% if error %} has-error{% endif %}">
+    <label for="password">Salasana</label>
+    <input type="password" name="password" id="password"
+           autocomplete="current-password" />
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  </div>
+  <div class="actions">
+    <input type="submit" value="Kirjaudu" />
+  </div>
 </form>
 <p>
   Eikö sinulla ole tunnusta? <a href="/register">Luo tunnus</a>

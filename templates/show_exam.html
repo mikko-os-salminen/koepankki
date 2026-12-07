@@ -6,10 +6,10 @@
 <h1>{{ exam.subject }}: {{ exam.topic }}</h1>
 
 {% if session.user_id == exam.user_id %}
-<p>
-  <a href="/edit_exam/{{ exam.id }}">Muokkaa</a>
-  <a href="/remove_exam/{{ exam.id }}">Poista</a>
-</p>
+<div class="actions">
+  <a class="button secondary" href="/edit_exam/{{ exam.id }}">Muokkaa</a>
+  <a class="button danger" href="/remove_exam/{{ exam.id }}">Poista</a>
+</div>
 {% endif %}
 
 <p>
@@ -33,12 +33,12 @@
 {% if is_favorite %}
 <form action="/unfavorite/{{ exam.id }}" method="post">
   <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
-  <input type="submit" value="Poista suosikeista" />
+  <input type="submit" value="Poista suosikeista" class="secondary" />
 </form>
 {% else %}
 <form action="/favorite/{{ exam.id }}" method="post">
   <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
-  <input type="submit" value="Merkitse suosikiksi" />
+  <input type="submit" value="Merkitse suosikiksi" class="secondary" />
 </form>
 {% endif %}
 
@@ -64,18 +64,21 @@
 <form action="/add_comment" method="post" novalidate>
   <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
   <input type="hidden" name="exam_id" value="{{ exam.id }}" />
-  <p>
-    Kommentti: <br />
-    <textarea name="content" rows="4" cols="50" maxlength="500">{{ content }}</textarea>
-    {% if error %}<br /><strong>{{ error }}</strong>{% endif %}
-  </p>
-  <p>
-    <label>
+  <div class="field wide{% if error %} has-error{% endif %}">
+    <label for="content">Kommentti</label>
+    <textarea name="content" id="content" rows="4"
+              maxlength="500">{{ content }}</textarea>
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  </div>
+  <div class="field">
+    <label class="checkbox">
       <input type="checkbox" name="visible_to_author"
              {% if visible_to_author %}checked{% endif %} />
       Näytä kommentti myös kokeen tekijälle
     </label>
-  </p>
-  <input type="submit" value="Lähetä kommentti" />
+  </div>
+  <div class="actions">
+    <input type="submit" value="Lähetä kommentti" />
+  </div>
 </form>
 {% endblock %}

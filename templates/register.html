@@ -7,22 +7,27 @@
 
 <form action="/create_user" method="post" novalidate>
   <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
-  <p>
-    Tunnus: <br />
-    <input type="text" name="username" value="{{ username }}" maxlength="20" />
-    {% if errors.username %}<br /><strong>{{ errors.username }}</strong>{% endif %}
-  </p>
-  <p>
-    Salasana: <br />
-    <input type="password" name="password1" maxlength="20" />
-    {% if errors.password1 %}<br /><strong>{{ errors.password1 }}</strong>{% endif %}
-  </p>
-  <p>
-    Salasana uudelleen: <br />
-    <input type="password" name="password2" maxlength="20" />
-    {% if errors.password2 %}<br /><strong>{{ errors.password2 }}</strong>{% endif %}
-  </p>
-  <input type="submit" value="Luo tunnus" />
+  <div class="field{% if errors.username %} has-error{% endif %}">
+    <label for="username">Tunnus</label>
+    <input type="text" name="username" id="username" value="{{ username }}"
+           maxlength="20" autocomplete="username" />
+    {% if errors.username %}<p class="error">{{ errors.username }}</p>{% endif %}
+  </div>
+  <div class="field{% if errors.password1 %} has-error{% endif %}">
+    <label for="password1">Salasana</label>
+    <input type="password" name="password1" id="password1" maxlength="20"
+           autocomplete="new-password" />
+    {% if errors.password1 %}<p class="error">{{ errors.password1 }}</p>{% endif %}
+  </div>
+  <div class="field{% if errors.password2 %} has-error{% endif %}">
+    <label for="password2">Salasana uudelleen</label>
+    <input type="password" name="password2" id="password2" maxlength="20"
+           autocomplete="new-password" />
+    {% if errors.password2 %}<p class="error">{{ errors.password2 }}</p>{% endif %}
+  </div>
+  <div class="actions">
+    <input type="submit" value="Luo tunnus" />
+  </div>
 </form>
 <p>
   Onko sinulla jo tunnus? <a href="/login">Kirjaudu sisään</a>

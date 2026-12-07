@@ -6,7 +6,7 @@
 {% block content %}
 <h1>Muokkaa koetta</h1>
 {% if errors %}
-<p>Korjaa merkityt kentät.</p>
+<p class="form-errors">Korjaa merkityt kentät.</p>
 {% endif %}
 
 <form action="/update_exam" method="post" enctype="multipart/form-data"
@@ -19,25 +19,27 @@
                  multi_classes) }}
   {% endif %}
 
-  <p>
-    Aihe: <br />
-    <input type="text" name="topic" value="{{ exam.topic }}" maxlength="20" />
-    {% if errors.topic %}<br /><strong>{{ errors.topic }}</strong>{% endif %}
-  </p>
+  <div class="field{% if errors.topic %} has-error{% endif %}">
+    <label for="topic">Aihe</label>
+    <input type="text" name="topic" id="topic" value="{{ exam.topic }}"
+           maxlength="20" />
+    {% if errors.topic %}<p class="error">{{ errors.topic }}</p>{% endif %}
+  </div>
 
   {% for title, values in all_classes.items() if title != "Aine" %}
   {{ class_field(title, values, selected_classes, errors, multi_classes) }}
   {% endfor %}
 
-  <p>
-    Nykyinen koe: {{ exam.filename }} <br />
-    Vaihda tiedosto (valinnainen): <br />
-    <input type="file" name="file" accept=".pdf" />
-    {% if errors.file %}<br /><strong>{{ errors.file }}</strong>{% endif %}
-  </p>
-  <input type="submit" value="Päivitä koetta" />
+  <div class="field{% if errors.file %} has-error{% endif %}">
+    <label for="file">Vaihda tiedosto <span class="hint">(valinnainen)</span></label>
+    <p class="hint">Nykyinen koe: {{ exam.filename }}</p>
+    <input type="file" name="file" id="file" accept=".pdf" />
+    {% if errors.file %}<p class="error">{{ errors.file }}</p>{% endif %}
+  </div>
+
+  <div class="actions">
+    <input type="submit" value="Päivitä koetta" />
+    <a class="button secondary" href="/exam/{{ exam.id }}">Peruuta</a>
+  </div>
 </form>
-<p>
-  <a href="/exam/{{ exam.id }}">Peruuta</a>
-</p>
 {% endblock %}

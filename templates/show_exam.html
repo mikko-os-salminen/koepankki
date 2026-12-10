@@ -3,69 +3,77 @@
 {% block title %}{{ exam.topic }}{% endblock %}
 
 {% block content %}
-<h1>{{ exam.subject }}: {{ exam.topic }}</h1>
+<p class="eyebrow">{{ exam.subject }}</p>
+<h1>{{ exam.topic }}</h1>
 
-{% if session.user_id == exam.user_id %}
+<dl class="details">
+  <dt>Kokeen pitäjä</dt>
+  <dd><a href="/user/{{ exam.user_id }}">{{ exam.username }}</a></dd>
+  {% for group in classes|groupby("title") if group.grouper != "Aine" %}
+  <dt>{{ group.grouper }}</dt>
+  <dd>{{ group.list|map(attribute="value")|join(", ") }}</dd>
+  {% endfor %}
+  {% if exam.filename %}
+  <dt>Tiedosto</dt>
+  <dd>{{ exam.filename }}</dd>
+  {% endif %}
+</dl>
+
 <div class="actions">
-  <a class="button secondary" href="/edit_exam/{{ exam.id }}">Muokkaa</a>
-  <a class="button danger" href="/remove_exam/{{ exam.id }}">Poista</a>
+  {% if exam.filename %}
+  <a class="button" href="/file/{{ exam.id }}">Avaa koe (PDF)</a>
+  {% endif %}
+
+  {% if is_favorite %}
+  <form action="/unfavorite/{{ exam.id }}" method="post">
+    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
+    <input type="submit" value="★ Poista suosikeista" class="secondary" />
+  </form>
+  {% else %}
+  <form action="/favorite/{{ exam.id }}" method="post">
+    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
+    <input type="submit" value="☆ Merkitse suosikiksi" class="secondary" />
+  </form>
+  {% endif %}
+
+  {% if session.user_id == exam.user_id %}
+  <span class="actions-owner">
+    <a class="button secondary" href="/edit_exam/{{ exam.id }}">Muokkaa</a>
+    <a class="button danger" href="/remove_exam/{{ exam.id }}">Poista</a>
+  </span>
+  {% endif %}
 </div>
-{% endif %}
-
-<p>
-  Kokeen pitäjä: <a href="/user/{{ exam.user_id }}">{{ exam.username }}</a>
-</p>
-<p>
-  Aine: {{ exam.subject }}
-</p>
-<p>
-  Aihe: {{ exam.topic }}
-</p>
-{% for group in classes|groupby("title") if group.grouper != "Aine" %}
-<p>
-  {{ group.grouper }}: {{ group.list|map(attribute="value")|join(", ") }}
-</p>
-{% endfor %}
-{% if exam.filename %}
-<p><a href="/file/{{ exam.id }}">{{ exam.filename }}</a></p>
-{% endif %}
-
-{% if is_favorite %}
-<form action="/unfavorite/{{ exam.id }}" method="post">
-  <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
-  <input type="submit" value="Poista suosikeista" class="secondary" />
-</form>
-{% else %}
-<form action="/favorite/{{ exam.id }}" method="post">
-  <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
-  <input type="submit" value="Merkitse suosikiksi" class="secondary" />
-</form>
-{% endif %}
 
 <h2>Kommentit</h2>
 
-{% for comment in comments %}
-<p>
-  <strong>{{ comment.username }}</strong> ({{ comment.sent_at }})
-  {% if comment.user_id == session.user_id %}
-    {% if comment.visible_to_author %}
-      – näkyy kokeen tekijälle
-    {% else %}
-      – näkyy vain sinulle
-    {% endif %}
-  {% endif %}
-  <br />
-  {{ comment.content }}
-</p>
+{% if comments %}
+<ul class="comments">
+  {% for comment in comments %}
+  <li class="comment">
+    <p class="comment-meta">
+      <strong>{{ comment.username }}</strong>
+      <span class="comment-time">{{ comment.sent_at }}</span>
+      {% if comment.user_id == session.user_id %}
+        {% if comment.visible_to_author %}
+        <span class="badge">Näkyy kokeen tekijälle</span>
+        {% else %}
+        <span class="badge">Näkyy vain sinulle</span>
+        {% endif %}
+      {% endif %}
+    </p>
+    <p class="comment-content">{{ comment.content }}</p>
+  </li>
+  {% endfor %}
+</ul>
 {% else %}
 <p>Ei kommentteja.</p>
-{% endfor %}
+{% endif %}
 
 <form action="/add_comment" method="post" novalidate>
   <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}" />
   <input type="hidden" name="exam_id" value="{{ exam.id }}" />
   <div class="field wide{% if error %} has-error{% endif %}">
-    <label for="content">Kommentti</label>
+    <label for="content">Kirjoita kommentti</label>
     <textarea name="content" id="content" rows="4"
               maxlength="500">{{ content }}</textarea>
     {% if error %}<p class="error">{{ error }}</p>{% endif %}

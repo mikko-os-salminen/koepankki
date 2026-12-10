@@ -1,4 +1,5 @@
 {% extends "layout.html" %}
+{% from "pagination.html" import pagination %}
 
 {% block title %}Kokeet{% endblock %}
 
@@ -6,65 +7,61 @@
 <h1>Tervetuloa koekirjastoon!</h1>
 
 {% if session.user_id %}
-<form action="/" method="get">
-  <p>
-    <input type="text" name="query" value="{{ query }}" size="35"
+<form action="/" method="get" class="search">
+  <div class="search-row">
+    <input type="text" name="query" value="{{ query }}"
+           aria-label="Hakusana"
            placeholder="Hae tekijällä, aiheella tai vuodella" />
     <input type="submit" value="Hae" />
-    <a href="/">Tyhjennä</a>
-  </p>
-  <p>
+    <a class="button secondary" href="/">Tyhjennä</a>
+  </div>
+  <div class="checkbox-group">
     {% for subject in subjects %}
-    <label>
+    <label class="checkbox">
       <input type="checkbox" name="subject" value="{{ subject }}"
              {% if subject in selected %}checked{% endif %} />
       {{ subject }}
     </label>
     {% endfor %}
-  </p>
+  </div>
 </form>
 
 <h2>Lista kokeista</h2>
-<p>Kokeita yhteensä {{ exam_count }}</p>
+<p class="count">Kokeita yhteensä {{ exam_count }}</p>
 
-<table>
+<table class="exam-table">
   <thead>
     <tr>
       <th>Tekijä</th>
       <th>Aine</th>
       <th>Aihe</th>
-      <th>Vuosi</th>
-      <th>Vuosiluokka</th>
+      <th class="col-year">Vuosi</th>
+      <th class="col-grades">Vuosiluokka</th>
     </tr>
   </thead>
   <tbody>
     {% for exam in exams %}
     <tr>
-      <td><a href="/user/{{ exam.user_id }}">{{ exam.username }}</a></td>
-      <td>{{ exam.subject }}</td>
-      <td><a href="/exam/{{ exam.id }}">{{ exam.topic }}</a></td>
-      <td>{{ exam.year }}</td>
-      <td>{{ exam.grades or "" }}</td>
+      <td data-label="Tekijä">
+        <a href="/user/{{ exam.user_id }}">{{ exam.username }}</a>
+      </td>
+      <td data-label="Aine">{{ exam.subject }}</td>
+      <td data-label="Aihe" class="col-topic">
+        <a href="/exam/{{ exam.id }}">{{ exam.topic }}</a>
+      </td>
+      <td data-label="Vuosi">{{ exam.year }}</td>
+      <td data-label="Vuosiluokka">{{ exam.grades or "" }}</td>
     </tr>
     {% else %}
-    <tr>
+    <tr class="empty">
       <td colspan="5">Ei tuloksia.</td>
     </tr>
     {% endfor %}
   </tbody>
 </table>
 
-{% if page_count > 1 %}
-<p>
-  {% if page > 1 %}
-  <a href="{{ url_for('index', page=page - 1, query=query or None, subject=selected) }}">« Edellinen</a>
-  {% endif %}
-  Sivu {{ page }} / {{ page_count }}
-  {% if page < page_count %}
-  <a href="{{ url_for('index', page=page + 1, query=query or None, subject=selected) }}">Seuraava »</a>
-  {% endif %}
-</p>
-{% endif %}
+{{ pagination(page, page_count, "index",
+              {"query": query or None, "subject": selected}) }}
 
 {% else %}
 <p>

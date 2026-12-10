@@ -310,6 +310,180 @@ input.danger:hover,
   margin: 1.5rem 0 1rem;
 }
 
+/* Search */
+
+.search {
+  padding: 1rem 1.25rem;
+  margin: 0 0 1.5rem;
+  background: var(--row);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.search-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.search-row input[type="text"] {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.count {
+  color: var(--muted);
+}
+
+/* Exam tables */
+
+.exam-table .col-year {
+  width: 5rem;
+}
+
+.exam-table .col-grades {
+  width: 8rem;
+}
+
+.exam-table td a {
+  font-weight: 500;
+}
+
+/* Paging */
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 1.5rem 0 1rem;
+}
+
+.pagination ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pagination li a,
+.pagination li span {
+  display: inline-block;
+  min-width: 2.25rem;
+  padding: 0.4rem 0.5rem;
+  box-sizing: border-box;
+  text-align: center;
+  text-decoration: none;
+  border-radius: 6px;
+}
+
+.pagination li a:hover {
+  background: var(--row);
+}
+
+.pagination .current {
+  font-weight: 700;
+  color: #fff;
+  background: var(--accent);
+}
+
+.pagination .gap {
+  color: var(--muted);
+}
+
+.button.disabled,
+.button.disabled:hover {
+  color: var(--muted);
+  background: #fff;
+  border-color: var(--border);
+  cursor: default;
+}
+
+/* Exam page */
+
+.eyebrow {
+  margin: 0 0 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.4rem 1.5rem;
+  margin: 1rem 0 0;
+}
+
+.details dt {
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.details dd {
+  margin: 0;
+}
+
+.actions form {
+  margin: 0;
+}
+
+.actions-owner {
+  display: flex;
+  gap: 0.75rem;
+  margin-left: auto;
+}
+
+/* Comments */
+
+.comments {
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.comment {
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.75rem;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.comment-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin: 0 0 0.35rem;
+}
+
+.comment-time {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.badge {
+  padding: 0.1rem 0.5rem;
+  font-size: 0.8rem;
+  color: var(--accent-dark);
+  background: var(--row);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.comment-content {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 /* Small screens */
 
 @media (max-width: 600px) {
@@ -331,5 +505,77 @@ input.danger:hover,
   table {
     display: block;
     overflow-x: auto;
+  }
+
+  /* Exam tables become one compact card per exam: the topic on the
+     first line and the other details on one line below it. */
+  table.exam-table,
+  .exam-table tbody {
+    display: block;
+  }
+
+  .exam-table thead {
+    display: none;
+  }
+
+  .exam-table tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15rem 0;
+    padding: 0.6rem 0.85rem;
+    margin-bottom: 0.6rem;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+
+  .exam-table tbody tr:nth-child(even) {
+    background: #fff;
+  }
+
+  .exam-table td {
+    display: inline;
+    padding: 0;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+
+  .exam-table td:not(.col-topic):not(:first-child)::before {
+    content: "  ·  ";
+    white-space: pre;
+  }
+
+  .exam-table td.col-topic {
+    order: -1;
+    width: 100%;
+    font-size: 1.05rem;
+  }
+
+  .exam-table td[data-label="Vuosiluokka"] {
+    width: 100%;
+  }
+
+  .exam-table td[data-label="Vuosiluokka"]:not(:first-child)::before {
+    content: "Vuosiluokka ";
+  }
+
+  .exam-table td[data-label="Vuosiluokka"]:empty {
+    display: none;
+  }
+
+  .exam-table tr.empty td {
+    width: 100%;
+    color: var(--text);
+  }
+
+  /* Page numbers on their own row above the buttons. */
+  .pagination ul {
+    order: -1;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .actions-owner {
+    margin-left: 0;
   }
 }

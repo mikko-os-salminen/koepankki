@@ -1,0 +1,38 @@
+{# Page links: previous and next buttons, the first and last page and the
+   pages near the current one. args holds the other URL parameters. #}
+{% macro pagination(page, page_count, endpoint, args) %}
+{% if page_count > 1 %}
+<nav class="pagination" aria-label="Sivut">
+  {% if page > 1 %}
+  <a class="button secondary"
+     href="{{ url_for(endpoint, page=page - 1, **args) }}">« Edellinen</a>
+  {% else %}
+  <span class="button secondary disabled">« Edellinen</span>
+  {% endif %}
+
+  <ul>
+    {% for number in range(1, page_count + 1) %}
+    {% if number == 1 or number == page_count
+          or (page - 2 <= number <= page + 2) %}
+    <li>
+      {% if number == page %}
+      <span class="current" aria-current="page">{{ number }}</span>
+      {% else %}
+      <a href="{{ url_for(endpoint, page=number, **args) }}">{{ number }}</a>
+      {% endif %}
+    </li>
+    {% elif number == page - 3 or number == page + 3 %}
+    <li><span class="gap">…</span></li>
+    {% endif %}
+    {% endfor %}
+  </ul>
+
+  {% if page < page_count %}
+  <a class="button secondary"
+     href="{{ url_for(endpoint, page=page + 1, **args) }}">Seuraava »</a>
+  {% else %}
+  <span class="button secondary disabled">Seuraava »</span>
+  {% endif %}
+</nav>
+{% endif %}
+{% endmacro %}

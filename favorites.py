@@ -28,18 +28,23 @@ def get_favorites(user_id):
                     E.topic,
                     Y.value AS year,
                     (SELECT GROUP_CONCAT(G.value, ', ')
-                     FROM exam_classes AS G
-                     WHERE G.exam_id = E.id
+                     FROM exam_classes AS EG
+                     JOIN classes AS G ON G.id = EG.class_id
+                     WHERE EG.exam_id = E.id
                        AND G.title = 'Vuosiluokka') AS grades,
                     E.user_id,
                     U.username
              FROM favorites AS F
              JOIN exams AS E ON F.exam_id = E.id
              JOIN users AS U ON E.user_id = U.id
-             LEFT JOIN exam_classes AS S
-                    ON S.exam_id = E.id AND S.title = 'Aine'
-             LEFT JOIN exam_classes AS Y
-                    ON Y.exam_id = E.id AND Y.title = 'Vuosi'
+             LEFT JOIN classes AS S
+                    ON S.title = 'Aine' AND S.id IN (
+                        SELECT class_id FROM exam_classes
+                        WHERE exam_id = E.id)
+             LEFT JOIN classes AS Y
+                    ON Y.title = 'Vuosi' AND Y.id IN (
+                        SELECT class_id FROM exam_classes
+                        WHERE exam_id = E.id)
              WHERE F.user_id = ?
              ORDER BY S.value, E.topic"""
     return db.query(sql, [user_id])

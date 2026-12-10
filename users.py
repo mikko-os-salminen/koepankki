@@ -49,14 +49,19 @@ def user_exams(user_id, page=1, page_size=10):
                     E.topic,
                     Y.value AS year,
                     (SELECT GROUP_CONCAT(G.value, ', ')
-                     FROM exam_classes AS G
-                     WHERE G.exam_id = E.id
+                     FROM exam_classes AS EG
+                     JOIN classes AS G ON G.id = EG.class_id
+                     WHERE EG.exam_id = E.id
                        AND G.title = 'Vuosiluokka') AS grades
              FROM exams AS E
-             LEFT JOIN exam_classes AS S
-                    ON S.exam_id = E.id AND S.title = 'Aine'
-             LEFT JOIN exam_classes AS Y
-                    ON Y.exam_id = E.id AND Y.title = 'Vuosi'
+             LEFT JOIN classes AS S
+                    ON S.title = 'Aine' AND S.id IN (
+                        SELECT class_id FROM exam_classes
+                        WHERE exam_id = E.id)
+             LEFT JOIN classes AS Y
+                    ON Y.title = 'Vuosi' AND Y.id IN (
+                        SELECT class_id FROM exam_classes
+                        WHERE exam_id = E.id)
              WHERE E.user_id = ?
              ORDER BY S.value, E.topic, E.id
              LIMIT ? OFFSET ?"""

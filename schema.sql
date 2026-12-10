@@ -31,12 +31,12 @@ CREATE TABLE favorites (
 CREATE TABLE classes (
     id INTEGER PRIMARY KEY,
     title TEXT,
-    value TEXT
+    value TEXT,
+    UNIQUE (title, value)
 );
 
 CREATE TABLE exam_classes (
-    id INTEGER PRIMARY KEY,
     exam_id INTEGER REFERENCES exams,
-    title TEXT,
-    value TEXT
+    class_id INTEGER REFERENCES classes,
+    PRIMARY KEY (exam_id, class_id)
 );

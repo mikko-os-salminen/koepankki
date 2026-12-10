@@ -2,23 +2,26 @@
 
 import db
 
-# Subject and year have exactly one value per exam, so they can be joined
-# directly. Grade levels can have several values and are fetched with
-# GROUP_CONCAT so that one exam stays one row.
 _FROM = """FROM exams AS E
            JOIN users AS U ON E.user_id = U.id
-           LEFT JOIN exam_classes AS S
-                  ON S.exam_id = E.id AND S.title = 'Aine'
-           LEFT JOIN exam_classes AS Y
-                  ON Y.exam_id = E.id AND Y.title = 'Vuosi'"""
+           LEFT JOIN classes AS S
+                  ON S.title = 'Aine' AND S.id IN (
+                      SELECT class_id FROM exam_classes
+                      WHERE exam_id = E.id)
+           LEFT JOIN classes AS Y
+                  ON Y.title = 'Vuosi' AND Y.id IN (
+                      SELECT class_id FROM exam_classes
+                      WHERE exam_id = E.id)"""
 
 _COLUMNS = """E.id,
               S.value AS subject,
               E.topic,
               Y.value AS year,
               (SELECT GROUP_CONCAT(G.value, ', ')
-               FROM exam_classes AS G
-               WHERE G.exam_id = E.id AND G.title = 'Vuosiluokka') AS grades,
+               FROM exam_classes AS EG
+               JOIN classes AS G ON G.id = EG.class_id
+               WHERE EG.exam_id = E.id
+                 AND G.title = 'Vuosiluokka') AS grades,
               E.user_id,
               U.username"""
 
@@ -55,14 +58,18 @@ def get_all_classes():
 
 def get_classes(exam_id):
     """Return the classes chosen for an exam."""
-    sql = """SELECT title, value FROM exam_classes
-             WHERE exam_id = ? ORDER BY id"""
+    sql = """SELECT C.title, C.value
+             FROM exam_classes AS EC
+             JOIN classes AS C ON C.id = EC.class_id
+             WHERE EC.exam_id = ?
+             ORDER BY C.id"""
     return db.query(sql, [exam_id])
 
 
 def _add_classes(exam_id, classes):
-    """Store (title, value) pairs for an exam."""
-    sql = "INSERT INTO exam_classes (exam_id, title, value) VALUES (?, ?, ?)"
+    """Link an exam to the classes given as (title, value) pairs."""
+    sql = """INSERT INTO exam_classes (exam_id, class_id)
+             SELECT ?, id FROM classes WHERE title = ? AND value = ?"""
     for title, value in classes:
         db.execute(sql, [exam_id, title, value])
 

@@ -24,5 +24,7 @@ Jos olet koepankki-repositorion juuressa, niin ohjelma ajaa itsensä komennolla
 ```
 $ flask run
 ```
-
-
+Repositoriossa on myös seed.py, millä voi ajaa tietokantaan kasan testikäyttäjiä ja kokeita. Näiden käyttäjänimet ovat testaaja1, testaaja2, jne, kaikilla salasana on salasana123. Voit ajaa tämän tiedoston tietokannan alustuksen jälkeen ennen ajamista komennolla
+```
+$ python3 run seed.py
+```
